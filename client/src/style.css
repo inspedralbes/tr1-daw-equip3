@@ -77,11 +77,13 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--gap-card);
 }
 
 .lobbies-card {
-  flex: 1;                /* ocupa el espacio libre, empuja el botón abajo */
+  flex: 1;
+  /* ocupa el espacio libre, empuja el botón abajo */
   justify-content: flex-start;
 }
 
@@ -92,7 +94,8 @@ body {
 /* ---------- Formulario de login ---------- */
 .form-columns {
   display: flex;
-  flex-wrap: wrap;                 /* en pantallas estrechas pasa a 1 columna */
+  flex-wrap: wrap;
+  /* en pantallas estrechas pasa a 1 columna */
   justify-content: space-between;
   align-items: flex-start;
   width: 100%;
@@ -113,11 +116,13 @@ body {
 }
 
 .column-right {
-  flex: 0 0 auto;                  /* ocupa lo que necesita su contenido */
+  flex: 0 0 auto;
+  /* ocupa lo que necesita su contenido */
 }
 
 .column-right label {
-  white-space: nowrap;             /* "Escull el teu personatge" en una línea */
+  white-space: nowrap;
+  /* "Escull el teu personatge" en una línea */
 }
 
 .column-left {
@@ -234,7 +239,8 @@ label {
 /* ---------- Botón volver ---------- */
 .back-btn {
   align-self: flex-start;
-  margin-top: 1.5rem;              /* ya no hay margin-top: 560px */
+  margin-top: 1.5rem;
+  /* ya no hay margin-top: 560px */
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.75);
@@ -250,14 +256,98 @@ label {
   transform: translateX(-4px);
 }
 
-/* ---------- Botons de Lobbies ---------- */
-.lobbies-actions {
+/* ---------- Panel de Lobbies con lista scrollable ---------- */
+.lobbies-card {
+  flex: 1;
+  min-height: 0;
+  justify-content: flex-start;
+}
+
+.lobbies-panel {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   width: 100%;
   max-width: 25rem;
-  margin-top: 1rem;
+  flex: 0 0 auto;
+}
+
+.lobbies-list-box {
+  height: clamp(9.5rem, 26vh, 15.5rem);
+  min-height: 11rem;
+  max-height: clamp(12rem, 35vh, 22rem);
+  flex: 0 0 auto;
+  overflow-y: auto;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  padding: 0.5rem;
+}
+
+/* Scrollbar discreto en navegadores compatibles */
+.lobbies-list-box::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lobbies-list-box::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.lobbies-list-box::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.lobbies-list-box::-webkit-scrollbar-thumb:hover {
+  background: #8c44f5;
+}
+
+.lobbies-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lobby-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background-color: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+
+.lobby-item:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.lobby-item.is-selected {
+  background-color: rgba(121, 40, 236, 0.55);
+  outline: 2px solid #8c44f5;
+}
+
+.lobby-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-players {
+  font-size: 0.85em;
+  color: rgba(255, 255, 255, 0.8);
+  flex-shrink: 0;
+}
+
+.lobbies-empty {
+  height: 100%;
+  min-height: 8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
 }
 
 .lobby-btn {
@@ -268,6 +358,12 @@ label {
   width: 100%;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.1s;
+}
+
+.lobby-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .create-btn {
@@ -299,6 +395,7 @@ label {
 
 /* ---------- Pantallas bajas (zoom alto / móvil horizontal) ---------- */
 @media (max-height: 40rem) {
+
   .login-card,
   .lobbies-card {
     gap: 1.25rem;
@@ -308,7 +405,8 @@ label {
 /* ---------- Pantallas muy estrechas ---------- */
 @media (max-width: 36rem) {
   .column-right label {
-    white-space: normal;           /* solo aquí puede partirse, para no desbordar */
+    white-space: normal;
+    /* solo aquí puede partirse, para no desbordar */
     text-align: center;
   }
 
@@ -327,4 +425,224 @@ label {
   * {
     transition: none !important;
   }
+}
+
+/* ---------- Campos de crear sala (nom, contrasenya, visibilitat i accions) ---------- */
+
+.modal-title {
+  width: 100%;
+  text-align: center;
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.75rem);
+  margin-bottom: 0.5rem;
+}
+
+.modal-subtitle {
+  text-align: center;
+  line-height: 1.4;
+  margin-bottom: 1.25rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.5Srem;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 24rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.modal-form {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.modal-field {
+  min-width: 0;
+}
+
+.modal-error {
+  max-width: 100%;
+  min-width: 0;
+  color: #ff80ab;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.modal-field label,
+.modal-label {
+  font-size: clamp(0.9rem, 0.85rem + 0.3vw, 1.125rem);
+}
+
+/* Fieldboxes de nombre de sala y contraseña */
+.modal-field input[type='text'],
+.modal-field input[type='password'] {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: var(--fs-input);
+  font-family: inherit;
+  color: white;
+  background-color: rgba(255, 255, 255, 0.25);
+  border: 2px solid transparent;
+  outline: none;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.modal-field input[type='text']:hover:not(:disabled),
+.modal-field input[type='password']:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+.modal-field input[type='text']:focus-visible,
+.modal-field input[type='password']:focus-visible {
+  border-color: #8c44f5;
+  outline: 2px solid #8c44f5;
+  outline-offset: 2px;
+}
+
+.modal-field input::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* Estado bloqueado cuando la sala es pública */
+.modal-field input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Botones de Pública y Privada */
+.visibility-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.visibility-btn {
+  font-family: inherit;
+  font-size: var(--fs-input);
+  padding: 0.7rem 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.visibility-btn:hover {
+  background-color: rgba(255, 255, 255, 0.25);
+  color: white;
+}
+
+.visibility-btn.is-active {
+  background-color: rgba(121, 40, 236, 0.65);
+  border-color: #8c44f5;
+  color: white;
+}
+
+.visibility-btn:active {
+  transform: scale(0.98);
+}
+
+.visibility-btn:focus-visible {
+  outline: 2px solid #8c44f5;
+  outline-offset: 2px;
+}
+
+.cancel-btn {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.cancel-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+.password-input-wrapper {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.25);
+  border: 2px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.password-input-wrapper:hover:not(.is-disabled) {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+.password-input-wrapper:focus-within:not(.is-disabled) {
+  border-color: #8c44f5;
+}
+
+.password-input-wrapper.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.password-input-wrapper input {
+  flex: 1;
+  min-width: 0;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  padding-right: 0.25rem;
+}
+
+.toggle-password-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0 0.75rem;
+  align-self: stretch;
+  cursor: pointer;
+  transition: color 0.15s, transform 0.1s;
+}
+
+.toggle-password-btn:hover:not(:disabled) {
+  color: white;
+  transform: scale(1.08);
+}
+
+.toggle-password-btn:disabled {
+  cursor: not-allowed;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.toggle-password-btn:focus-visible {
+  outline: 2px solid #8c44f5;
+  outline-offset: -2px;
+}
+
+#room-password::placeholder {
+  font-size: clamp(0.9rem, 0.68rem + 0.2vw, 0.88rem);
+}
+
+#room-name,
+.password-input-wrapper,
+.visibility-options {
+  margin-top: 0.4rem;
+}
+
+#join-room-password {
+  margin-top: 0;
+}
+
+#join-room-password::placeholder {
+  font-size: clamp(0.72rem, 0.68rem + 0.2vw, 0.88rem);
 }
