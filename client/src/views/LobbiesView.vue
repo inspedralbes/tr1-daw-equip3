@@ -131,6 +131,7 @@ function confirmarCreacioSala() {
       if (res.sala?.id) {
         selectedLobbyId.value = res.sala.id
       }
+      router.push('/room')
     }
   )
 }
@@ -156,6 +157,8 @@ function enviarJoinSala(salaId, password = '') {
     showPasswordModal.value = false
     joinPassword.value = ''
     joinError.value = ''
+
+    router.push('/room')
 
     console.log('Unit correctament a la sala:', res.salaId)
   })

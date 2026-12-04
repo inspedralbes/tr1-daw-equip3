@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import '../styles/room.css'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -28,9 +28,14 @@ function tecla(e) {
 }
 
 onMounted(() => {
-    window.addEventListener('keydown', tecla)
-    socketStore.pedirUsuarios() // para saber en qué sala estoy
-})
+    console.log('Mi socket ID:', socketStore.socketId);
+    console.log('Mi sala:', socketStore.sala);
+    console.log('Usuarios:', socketStore.users);
+
+    window.addEventListener('keydown', tecla);
+    socketStore.pedirUsuarios(); //para saber en que sala estoy
+});
+
 onUnmounted(() => window.removeEventListener('keydown', tecla))
 
 function abandonarSala() {
@@ -49,13 +54,10 @@ function logout() {
 const capacidadSala = 20;
 const esPrivada = ref(true);
 const codigoSala = 'RETRO24';
-const usersConnected = ref([
-    'Pepe',
-    'Patri',
-    'Eric',
-    'Adrián',
-    'Camilo'
-]);
+
+const usersConnected = computed(() => {
+    return socketStore.users.filter(user => user.sala === socketStore.sala);
+});
 
 const message = ref('');
 const messages = ref([
@@ -126,12 +128,12 @@ function sendMsg(){
                         </div>
 
                         <div class="users-list">
-                            <div v-for="(user, index) in usersConnected" :key="user" class="user-item">
+                            <div v-for="user in usersConnected" :key="user.id" class="user-item">
                                 <div class="user-avatar">
                                     <i class="pi pi-user"></i>
                                 </div>
-                                <span>{{ user }}</span>
-                                <span v-if="user === userStore.username" class="you-label">Tú</span>
+                                <span>{{ user.name }}</span>
+                                <span v-if="user.id === socketStore.socketId" class="you-label">Tú</span>
                             </div>
                         </div>
                     </div>

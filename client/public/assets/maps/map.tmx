@@ -1538,7 +1538,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </data>
  </layer>
- <objectgroup id="18" name="Objectes" locked="1">
+ <objectgroup id="18" name="Objectes">
   <object id="16" x="7.3333" y="15.3333" width="364.667" height="368">
    <properties>
     <property name="nomSala" value="Bar"/>
@@ -1559,16 +1559,19 @@
   </object>
   <object id="21" x="545.5" y="55.5" width="43.5" height="31.5">
    <properties>
+    <property name="joc" value="pinturillo"/>
     <property name="tipus" value="pantalla"/>
    </properties>
   </object>
   <object id="22" x="741.5" y="283.083" width="25.8333" height="27.25">
    <properties>
+    <property name="joc" value="tresEnRaya"/>
     <property name="tipus" value="pantalla"/>
    </properties>
   </object>
   <object id="23" x="288" y="701" width="41.5" height="31.8333">
    <properties>
+    <property name="joc" value="timeAttack"/>
     <property name="tipus" value="pantalla"/>
    </properties>
   </object>

@@ -487,7 +487,6 @@
         {
          "draworder":"topdown",
          "id":18,
-         "locked":true,
          "name":"Objectes",
          "objects":[
                 {
@@ -566,6 +565,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"joc",
+                         "type":"string",
+                         "value":"pinturillo"
+                        }, 
+                        {
                          "name":"tipus",
                          "type":"string",
                          "value":"pantalla"
@@ -578,11 +582,16 @@
                  "y":55.5
                 }, 
                 {
-                 "height":27.2500000000001,
+                 "height":27.25,
                  "id":22,
                  "name":"",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"joc",
+                         "type":"string",
+                         "value":"tresEnRaya"
+                        }, 
                         {
                          "name":"tipus",
                          "type":"string",
@@ -591,9 +600,9 @@
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":25.8333333333335,
+                 "width":25.8333,
                  "x":741.5,
-                 "y":283.083333333333
+                 "y":283.083
                 }, 
                 {
                  "height":31.8333,
@@ -601,6 +610,11 @@
                  "name":"",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"joc",
+                         "type":"string",
+                         "value":"timeAttack"
+                        }, 
                         {
                          "name":"tipus",
                          "type":"string",

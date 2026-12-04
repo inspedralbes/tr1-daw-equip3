@@ -9,6 +9,12 @@ export const useSocketStore = defineStore('socket', () => {
     const partida = ref(null);
     const maquina = ref(null);
 
+    //Id de la connexio
+    const socketId = ref(socket.id);
+
+    socket.on('connect', () =>{
+        socketId.value = socket.id;
+    })
     // el servidor me envía cómo está la partida
     socket.on('partida', (datos) => {
         partida.value = datos;
@@ -77,5 +83,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('reiniciar');
     }
 
-    return { users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
+    return { socketId, users, sala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar };
 });
