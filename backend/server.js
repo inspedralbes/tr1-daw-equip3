@@ -148,6 +148,7 @@ io.on('connection', (socket) => {
 
     socket.on('join', (name) => {
         if (typeof name !== 'string' || name.trim() === '') return;
+        if (name.trim().length > 20) return; // igual que el límite del login
         socket.emit('salasActualizadas', getPublicRooms());
         if (users[socket.id]) return; // ya había entrado (no borrar su sala)
 
