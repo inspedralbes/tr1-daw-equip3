@@ -36,7 +36,8 @@ function sendUsers() {
         name: u.name, 
         sala: u.sala, 
         maquina: u.maquina,
-        character: u.character 
+        character: u.character,
+        enBar: !!u.enBar // para mostrar quién está en el chat de voz
     }));
     io.emit('users', lista);
 }
@@ -223,6 +224,7 @@ function salirDelBar(socket, user) {
     if (!user.enBar) return;
     user.enBar = false;
     socket.to(user.sala).emit('salirBar', socket.id);
+    sendUsers(); // la lista de usuarios ya no lo marca en el Bar
 }
 
 function treureUsuariDeSalaActual(socket) {
@@ -660,6 +662,7 @@ io.on('connection', (socket) => {
         if (!yo || !yo.sala || typeof respuesta !== 'function') return;
 
         yo.enBar = true;
+        sendUsers(); // la lista de usuarios lo marca en el Bar
         const ids = Object.keys(users).filter((id) =>
             id !== socket.id && users[id].sala === yo.sala && users[id].enBar);
         respuesta({ ids, iceServers });
