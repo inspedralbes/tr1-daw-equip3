@@ -14,6 +14,9 @@ export function crearMaquinas(escena, capaObjetos) {
         );
         if (!esPantalla) return;
 
+        // 'menu' abre el menú de minijuegos, si no es el nombre del juego
+        const joc = (obj.properties || []).find((p) => p.name === 'joc')?.value || 'menu';
+
         // un rectángulo más grande que la máquina
         const rect = new Phaser.Geom.Rectangle(
             obj.x - margen,
@@ -43,7 +46,8 @@ export function crearMaquinas(escena, capaObjetos) {
 
         // Guardamos el aviso junto con la máquina
         escena.maquinas.push({
-            id: 'pantalla-' + obj.id,
+            id: 'maquina-' + obj.id,
+            joc,
             rect,
             aviso
         });
@@ -56,9 +60,19 @@ export function comprobarMaquinas(escena) {
 
     const peuY = escena.jugador.y + 14; // los pies de George
 
-    const cerca = escena.maquinas.find((m) =>
-        Phaser.Geom.Rectangle.Contains(m.rect, escena.jugador.x, peuY)
-    ) || null;
+    // hay máquinas pegadas y sus zonas se solapan: nos quedamos con la más cercana
+    let cerca = null;
+    let distanciaCerca = Infinity;
+
+    escena.maquinas.forEach((m) => {
+        if (!Phaser.Geom.Rectangle.Contains(m.rect, escena.jugador.x, peuY)) return;
+
+        const distancia = Phaser.Math.Distance.Between(escena.jugador.x, peuY, m.rect.centerX, m.rect.centerY);
+        if (distancia < distanciaCerca) {
+            distanciaCerca = distancia;
+            cerca = m;
+        }
+    });
 
     if (cerca?.id !== escena.maquinaActual?.id) {
         // Ocultamos el aviso de la máquina anterior
@@ -73,6 +87,6 @@ export function comprobarMaquinas(escena) {
             cerca.aviso.setVisible(true);
         }
         
-        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id } : null);
+        escena.game.events.emit('canvi-maquina', cerca ? { id: cerca.id, joc: cerca.joc } : null);
     }
 }

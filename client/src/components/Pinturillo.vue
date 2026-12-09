@@ -3,6 +3,10 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useSocketStore } from '../stores/socketStore'
 import { socket } from '../socket'
 
+// Pinturillo con impostor: todos dibujan la misma palabra por turnos,
+// pero uno no la sabe. Al final se vota quién es el impostor.
+// Con 2 jugadores es el pinturillo de siempre: uno dibuja y el otro adivina.
+
 const socketStore = useSocketStore()
 const emit = defineEmits(['cerrar'])
 
@@ -15,12 +19,20 @@ const colorActual = ref('#000000')
 const grosorActual = ref(4)
 const colores = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#ffa500', '#8b4513']
 
-// Chat de respuestas
+// Chat del juego
 const intento = ref('')
+const aviso = ref('') // p. ej. "No puedes decir la palabra"
+
+const partida = computed(() => socketStore.partida)
 
 // Saber si soy el que dibuja en este turno
 const meTocaDibujar = computed(() => {
-    return socketStore.partida?.dibujante?.id === socketStore.socketId
+    return partida.value?.estado === 'dibujando' && partida.value?.dibujante?.id === socketStore.socketId
+})
+
+// estoy apuntado a la partida
+const estoyApuntado = computed(() => {
+    return partida.value?.jugadores.some((j) => j.id === socketStore.socketId)
 })
 
 function inicializarCanvas() {
@@ -31,6 +43,7 @@ function inicializarCanvas() {
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     limpiarCanvasLocal()
+    socketStore.pedirLienzo() // por si ya habían dibujado antes de abrir la máquina
 }
 
 // Por si el canvas aparece después de que llegue `socketStore.partida`
@@ -44,12 +57,14 @@ onMounted(() => {
     inicializarCanvas()
 
     socket.on('pinturillo:trazo', dibujarTrazoRemoto)
-    socket.on('pinturillo:limpiar', limpiarCanvasLocal)
+    socket.on('pinturillo:lienzo', pintarLienzo)
+    socket.on('pinturillo:aviso', mostrarAviso)
 })
 
 onUnmounted(() => {
     socket.off('pinturillo:trazo', dibujarTrazoRemoto)
-    socket.off('pinturillo:limpiar', limpiarCanvasLocal)
+    socket.off('pinturillo:lienzo', pintarLienzo)
+    socket.off('pinturillo:aviso', mostrarAviso)
 })
 
 // --- LÓGICA DE DIBUJO ---
@@ -109,13 +124,19 @@ function limpiarCanvasLocal() {
     ctx.fillRect(0, 0, canvasRef.value.width, canvasRef.value.height)
 }
 
-function pedirLimpiar() {
-    if (!meTocaDibujar.value) return
+// borrar y volver a pintar todo lo que se ha dibujado
+function pintarLienzo(trazos) {
+    dibujando = false
     limpiarCanvasLocal()
-    socketStore.limpiarPizarra()
+    trazos.forEach(dibujarTrazoRemoto)
 }
 
-// --- ADIVINAR PALABRA ---
+function mostrarAviso(texto) {
+    aviso.value = texto
+    setTimeout(() => { aviso.value = '' }, 2000)
+}
+
+// --- CHAT ---
 function enviarIntento() {
     if (!intento.value.trim()) return
     socketStore.enviarIntentoPinturillo(intento.value)
@@ -127,26 +148,64 @@ function enviarIntento() {
     <div class="fondo">
         <div class="popup">
             <div class="header">
-                <h2>Pinturillo</h2>
+                <h2>Pinturillo impostor</h2>
                 <button class="btn-cerrar" @click="emit('cerrar')">Cerrar</button>
             </div>
 
-            <template v-if="socketStore.partida">
+            <template v-if="partida">
                 <!-- Estado de la partida -->
                 <div class="info-bar">
-                    <span v-if="socketStore.partida.estado === 'esperando'">
-                        Esperando jugadores... ({{ socketStore.partida.jugadores?.length || 0 }}/2 mín)
-                        <button @click="socketStore.unirsePinturillo()">Unirse</button>
-                    </span>
+                    <!-- esperando jugadores -->
+                    <template v-if="partida.estado === 'esperando'">
+                        <span>Apuntados: {{ partida.jugadores.length }} (de 2 a 7, con 3 o más hay impostor)</span>
+                        <button v-if="!estoyApuntado" @click="socketStore.unirsePinturillo()">Unirse</button>
+                        <button v-else-if="partida.jugadores.length >= 2" @click="socketStore.empezarPinturillo()">Empezar</button>
+                    </template>
 
+                    <!-- partida acabada -->
+                    <template v-else-if="partida.estado === 'final'">
+                        <span>{{ partida.resultado }}</span>
+                        <button v-if="!estoyApuntado" @click="socketStore.unirsePinturillo()">Unirse</button>
+                        <button v-else @click="socketStore.empezarPinturillo()">Otra partida</button>
+                    </template>
+
+                    <!-- durante la partida -->
                     <template v-else>
-                        <span>{{ socketStore.partida.tiempo }}s</span>
-                        <span class="palabra" v-if="meTocaDibujar">
-                            Dibuja: <strong>{{ socketStore.partida.palabra }}</strong>
+                        <span>{{ partida.tiempo }}s</span>
+
+                        <span class="palabra" v-if="!partida.juego">Estás mirando. Juegas en la próxima.</span>
+                        <span class="palabra" v-else-if="partida.dos && partida.soyImpostor">
+                            Adivina el dibujo por el chat. Tema: <strong>{{ partida.tema }}</strong>
+                        </span>
+                        <span class="palabra impostor" v-else-if="partida.soyImpostor">
+                            ERES EL IMPOSTOR. Disimula. Tema: <strong>{{ partida.tema }}</strong>
                         </span>
                         <span class="palabra" v-else>
-                            Pista: <strong>{{ socketStore.partida.pista }}</strong>
+                            Palabra: <strong>{{ partida.palabra }}</strong> (tema: {{ partida.tema }})
                         </span>
+
+                        <span v-if="partida.estado === 'dibujando'">
+                            {{ meTocaDibujar ? '¡Te toca dibujar!' : 'Dibuja ' + partida.dibujante?.nombre }}
+                        </span>
+                        <button v-if="meTocaDibujar && !partida.dos" @click="socketStore.terminarTurnoPinturillo()">Ya he acabado</button>
+
+                        <span v-if="partida.estado === 'adivinando'">
+                            {{ partida.soyImpostor ? '¡Te han pillado! Escribe la palabra (1 intento)' : 'El impostor intenta acertar la palabra' }}
+                        </span>
+                    </template>
+                </div>
+
+                <!-- votación -->
+                <div class="votacion" v-if="partida.estado === 'votando' && partida.juego">
+                    <span v-if="partida.miVoto">Ya has votado. Los votos se ven al final.</span>
+                    <template v-else>
+                        <span>¿Quién es el impostor?</span>
+                        <template v-for="j in partida.jugadores" :key="j.id">
+                            <button v-if="j.id !== socketStore.socketId" @click="socketStore.votarPinturillo(j.id)">
+                                {{ j.nombre }}
+                            </button>
+                        </template>
+                        <button @click="socketStore.votarPinturillo('nadie')">Saltar voto</button>
                     </template>
                 </div>
 
@@ -154,8 +213,12 @@ function enviarIntento() {
                     <!-- Columna Izquierda: Jugadores y Puntos -->
                     <div class="lista-jugadores">
                         <h4>Jugadores</h4>
-                        <div v-for="j in socketStore.partida.jugadores" :key="j.id" class="jugador-item">
-                            <span>{{ j.nombre }} <span v-if="j.id === socketStore.partida.dibujante?.id">✏️</span></span>
+                        <div v-for="j in partida.jugadores" :key="j.id" class="jugador-item">
+                            <span>
+                                {{ j.nombre }}
+                                <span v-if="j.id === partida.dibujante?.id">✏️</span>
+                                <span v-if="partida.estado === 'votando' && j.haVotado">✔</span>
+                            </span>
                             <strong>{{ j.puntos }} pts</strong>
                         </div>
                     </div>
@@ -183,21 +246,22 @@ function enviarIntento() {
                                 ></button>
                             </div>
                             <input type="range" min="2" max="20" v-model="grosorActual" title="Grosor" />
-                            <button @click="pedirLimpiar">Borrar</button>
                         </div>
                     </div>
 
-                    <!-- Derecha: Chat de respuestas -->
+                    <!-- Derecha: Chat del juego -->
                     <div class="chat-pinturillo">
                         <div class="mensajes">
-                            <div v-for="(m, idx) in socketStore.partida.mensajes" :key="idx" :class="{ acierto: m.esAcierto }">
+                            <div v-for="(m, idx) in partida.mensajes" :key="idx" :class="{ acierto: m.esAcierto }">
                                 <strong>{{ m.autor }}:</strong> {{ m.texto }}
                             </div>
                         </div>
-                        <div class="input-chat" v-if="!meTocaDibujar">
+                        <p class="aviso" v-if="aviso">{{ aviso }}</p>
+                        <div class="input-chat">
                             <input
                                 v-model="intento"
-                                placeholder="Escribe la palabra..."
+                                placeholder="Escribe en el chat..."
+                                maxlength="100"
                                 @keyup.enter="enviarIntento"
                             />
                             <button @click="enviarIntento">Enviar</button>
@@ -210,3 +274,110 @@ function enviarIntento() {
         </div>
     </div>
 </template>
+
+<style scoped>
+/* fondo oscuro que tapa toda la pantalla y centra el pop-up (igual que el 3 en raya) */
+.fondo {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+}
+
+.popup {
+    background-color: #36086b;
+    border: 3px solid white;
+    padding: 20px;
+    max-width: 95vw;
+}
+
+.header,
+.info-bar,
+.votacion {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.votacion {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.impostor {
+    color: #ff6b6b;
+}
+
+/* jugadores | pizarra | chat */
+.zona-juego {
+    display: flex;
+    gap: 10px;
+}
+
+.lista-jugadores {
+    width: 150px;
+}
+
+.jugador-item {
+    display: flex;
+    justify-content: space-between;
+}
+
+canvas {
+    background-color: white;
+    display: block;
+}
+
+.paleta {
+    display: flex;
+    gap: 4px;
+    margin-top: 5px;
+}
+
+.btn-color {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+}
+
+.chat-pinturillo {
+    width: 220px;
+    display: flex;
+    flex-direction: column;
+}
+
+.mensajes {
+    flex: 1;
+    height: 300px;
+    overflow-y: auto;
+    font-size: 0.85em;
+}
+
+.acierto {
+    color: #7dff7d;
+}
+
+.aviso {
+    color: #ff6b6b;
+    font-size: 0.8em;
+    margin: 4px 0;
+}
+
+.input-chat {
+    display: flex;
+    gap: 4px;
+}
+
+.input-chat input {
+    flex: 1;
+    min-width: 0;
+}
+</style>

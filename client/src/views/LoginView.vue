@@ -39,14 +39,23 @@ function nextcharacter() {
   currentcharacterIndex.value = (currentcharacterIndex.value + 1) % characters.length
 }
 
+const error = ref('') // p. ej. si el nombre ya está conectado
+
 function enter() {
     if (!username.value.trim()) return
+    error.value = ''
 
     userStore.setUsername(username.value.trim())
     userStore.setCharacter(currentCharacterName.value);
-    socketStore.join(username.value.trim(), userStore.character);
 
-    router.push('/lobbies')
+    // esperamos a que el servidor diga si podemos entrar
+    socketStore.join(username.value.trim(), userStore.character, (respuesta) => {
+        if (!respuesta.ok) {
+            error.value = respuesta.error
+            return
+        }
+        router.push('/lobbies')
+    })
 }
 
 </script>
@@ -85,8 +94,16 @@ function enter() {
       </div>
 
       <div class="form-footer">
+        <p v-if="error" class="login-error">{{ error }}</p>
         <button class="enter-btn" @click="enter">Entra</button>
       </div>
     </section>
   </main>
 </template>
+
+<style scoped>
+.login-error {
+    color: #ff6b6b;
+    font-family: inherit;
+}
+</style>

@@ -1,21 +1,30 @@
-let registro = []; // en memoria
+// registre de partides de cada sala, només en memòria
+// quan la sala es queda buida s'esborra i les partides desapareixen
+const registros = {}; // { idSala: [partida, partida, ...] }
 
-function guardarPartida(sala, minijuego, ganador, perdedor, empate) {
-    registro.push({
-        sala: sala,
-        minijuego: minijuego,
-        ganador: ganador,
-        perdedor: perdedor,
-        empate: empate
+const MAXIMO = 50; // només guardem les últimes 50 partides de cada sala
+
+// ganadores i perdedores són llistes de noms
+function guardarPartida(sala, minijuego, ganadores, perdedores, empate) {
+    if (!registros[sala]) registros[sala] = [];
+
+    registros[sala].unshift({ // la més nova la primera
+        minijuego,
+        ganadores,
+        perdedores,
+        empate,
+        hora: Date.now()
     });
+
+    registros[sala] = registros[sala].slice(0, MAXIMO);
 }
 
 function verRegistro(sala) {
-    return registro.filter((partida) => partida.sala === sala);
+    return registros[sala] || [];
 }
 
 function borrarRegistro(sala) {
-    registro = registro.filter((partida) => partida.sala !== sala);
+    delete registros[sala];
 }
 
 module.exports = { guardarPartida, verRegistro, borrarRegistro };
