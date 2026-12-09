@@ -97,3 +97,71 @@ El tauler es numera així:
 ```
 
 Les partides es guarden a la memòria del servidor: si el servidor es reinicia, s'esborren.
+
+---
+
+## Xat de veu del Bar (WebRTC)
+
+Quan un usuari entra a la zona **Bar** del mapa, es connecta per veu amb els altres usuaris de la seva sala que també hi són. L'àudio va **directe entre navegadors** amb WebRTC: el servidor només fa d'intermediari (senyalització) i no rep mai l'àudio.
+
+### Qui decideix quan comença la trucada
+
+Ho decideix el **client**. Phaser ja sap en quina zona és el jugador i avisa Vue amb l'esdeveniment `canvi-zona`. Quan la zona és `Bar`, el client envia `entrarBar`, i quan en surt, `salirBar`.
+
+El servidor continua sent l'àrbitre: guarda qui és al Bar (`enBar`) i només deixa enviar senyals entre usuaris de la mateixa sala.
+
+### Com es connecten
+
+1. L'usuari A entra al Bar i envia `entrarBar`. El servidor li respon amb els ids dels que ja hi són.
+2. A crea una connexió (`RTCPeerConnection`) amb cadascun i li envia una **offer** amb `senyal`.
+3. B rep l'offer, crea la seva connexió i respon amb una **answer**, també amb `senyal`.
+4. A partir d'aquí l'àudio va directe d'un navegador a l'altre.
+
+Només truca el que arriba, i els altres responen. Així dos usuaris no es truquen alhora.
+
+Els candidats ICE (les possibles rutes de xarxa) no s'envien un per un: s'esperen com a màxim 1 segon i van dins de l'offer o l'answer. Així només hi ha un tipus de missatge.
+
+Fem servir WebRTC directe, sense llibreries com simple-peer, perquè amb Vite calien canvis a la configuració i el codi queda curt igualment.
+
+### Esdeveniments
+
+| Esdeveniment | Direcció | Dades | Què fa |
+|---|---|---|---|
+| `entrarBar` | client → servidor | callback | Marca l'usuari com a dins del Bar i respon amb els ids dels que ja hi són |
+| `salirBar` | client → servidor | cap | Treu l'usuari del Bar |
+| `salirBar` | servidor → sala | id de l'usuari | Avisa que algú ha sortit, per penjar la connexió amb ell |
+| `senyal` | client → servidor | `{ para, datos }` | Envia una offer o una answer a un altre usuari |
+| `senyal` | servidor → client | `{ de, datos }` | Reenvia l'offer o l'answer al destinatari |
+
+Si un usuari es desconnecta o canvia de sala estant al Bar, el servidor també envia `salirBar` a la seva sala.
+
+Exemple de resposta d'`entrarBar` (dos usuaris ja eren al Bar):
+
+```json
+["k3J9aQ", "p8Lm2x"]
+```
+
+Exemple de `senyal` que rep el client:
+
+```json
+{
+  "de": "k3J9aQ",
+  "datos": { "type": "offer", "sdp": "v=0..." }
+}
+```
+
+### Interfície
+
+Quan l'usuari és al Bar surt un panell amb el nombre de persones connectades i dos botons:
+
+- **Silenciar / Activar micro**: deixa d'enviar so sense tallar la connexió.
+- **Sortir**: penja la trucada i apaga el micròfon.
+
+Si l'usuari no dona permís al micròfon, pot entrar igualment: escolta els altres però no parla.
+
+L'estat de la trucada (si hi és, si està silenciat, amb qui està connectat) es guarda a Pinia, a `client/src/stores/llamadaStore.js`.
+
+### Limitacions
+
+- Fem servir un servidor STUN públic (`stun.l.google.com`). Entre xarxes amb tallafocs (per exemple, l'institut) pot fallar sense un servidor TURN.
+- Només és veu, sense vídeo.
