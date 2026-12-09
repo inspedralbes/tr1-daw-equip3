@@ -624,6 +624,17 @@ io.on('connection', (socket) => {
             moviendose: user.moviendose
         });
     });
+    
+    // Señalización WebRTC: el servidor solo reenvía, el audio va directo entre navegadores
+    socket.on('senyal', (paquete) => {
+        const yo = users[socket.id];
+        const otro = users[paquete?.para];
+
+        if (!yo || !otro) return;            // los dos tienen que existir
+        if (!yo.sala || yo.sala !== otro.sala) return; // y estar en la misma sala
+
+        io.to(paquete.para).emit('senyal', { de: socket.id, datos: paquete.datos });
+    });
 
     socket.on('disconnect', () => {
         treureUsuariDeSalaActual(socket); // también saca de la máquina
