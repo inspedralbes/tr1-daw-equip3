@@ -14,8 +14,8 @@ export const useLlamadaStore = defineStore('llamada', () => {
     const conexiones = {}; // id -> RTCPeerConnection
     const audios = {}; // id -> <audio> (si no lo guardamos, el navegador lo borra y deja de sonar)
 
-    // STUN público para saber nuestra IP pública
-    const configuracion = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    // servidores STUN/TURN: nos los da el servidor al entrar al Bar
+    let configuracion = {};
 
     function crearConexion(id) {
         const conexion = new RTCPeerConnection(configuracion);
@@ -106,7 +106,10 @@ export const useLlamadaStore = defineStore('llamada', () => {
         }
 
         // el servidor me dice quién está ya en el Bar y les llamo
-        socket.emit('entrarBar', (ids) => ids.forEach(llamar));
+        socket.emit('entrarBar', (respuesta) => {
+            configuracion = { iceServers: respuesta.iceServers };
+            respuesta.ids.forEach(llamar);
+        });
     }
 
     function salirBar() {

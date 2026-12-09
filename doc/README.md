@@ -127,7 +127,7 @@ Fem servir WebRTC directe, sense llibreries com simple-peer, perquè amb Vite ca
 
 | Esdeveniment | Direcció | Dades | Què fa |
 |---|---|---|---|
-| `entrarBar` | client → servidor | callback | Marca l'usuari com a dins del Bar i respon amb els ids dels que ja hi són |
+| `entrarBar` | client → servidor | callback | Marca l'usuari com a dins del Bar i respon amb els ids dels que ja hi són i els servidors STUN/TURN |
 | `salirBar` | client → servidor | cap | Treu l'usuari del Bar |
 | `salirBar` | servidor → sala | id de l'usuari | Avisa que algú ha sortit, per penjar la connexió amb ell |
 | `senyal` | client → servidor | `{ para, datos }` | Envia una offer o una answer a un altre usuari |
@@ -138,7 +138,13 @@ Si un usuari es desconnecta o canvia de sala estant al Bar, el servidor també e
 Exemple de resposta d'`entrarBar` (dos usuaris ja eren al Bar):
 
 ```json
-["k3J9aQ", "p8Lm2x"]
+{
+  "ids": ["k3J9aQ", "p8Lm2x"],
+  "iceServers": [
+    { "urls": "stun:stun.l.google.com:19302" },
+    { "urls": "turn:arcadia.daw.inspedralbes.cat:3478", "username": "...", "credential": "..." }
+  ]
+}
 ```
 
 Exemple de `senyal` que rep el client:
@@ -161,7 +167,17 @@ Si l'usuari no dona permís al micròfon, pot entrar igualment: escolta els altr
 
 L'estat de la trucada (si hi és, si està silenciat, amb qui està connectat) es guarda a Pinia, a `client/src/stores/llamadaStore.js`.
 
+### Servidor TURN (coturn)
+
+Amb STUN els navegadors descobreixen la seva IP pública i intenten connectar-se directament. Si un tallafocs ho impedeix (per exemple, el de l'institut), el **TURN** fa de pont i retransmet l'àudio.
+
+- És el servei `turn` del `docker-compose.yaml` (imatge `coturn/coturn`).
+- L'usuari i la contrasenya són a l'`.env` (`TURN_USER`, `TURN_PASS`), que no es puja al repositori. Vegeu `.env.example`.
+- El backend llegeix `TURN_URL`, `TURN_USER` i `TURN_PASS` i els envia al client a la resposta d'`entrarBar`. Així no queden escrits al codi del client.
+- Si `TURN_URL` està buit, només es fa servir STUN.
+- Ports: `3478` (TCP i UDP) i `49160-49200` (UDP). A diferència del front i del back, **han de ser públics**, perquè els navegadors s'hi connecten des de fora. Al servidor cal obrir-los al tallafocs (`ufw`).
+
 ### Limitacions
 
-- Fem servir un servidor STUN públic (`stun.l.google.com`). Entre xarxes amb tallafocs (per exemple, l'institut) pot fallar sense un servidor TURN.
 - Només és veu, sense vídeo.
+- Les credencials del TURN són fixes: qualsevol usuari de l'aplicació les pot veure. Per a un projecte real caldrien credencials temporals.

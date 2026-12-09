@@ -208,6 +208,16 @@ function salirDeMaquina(socket, user) {
     user.maquina = null;
 }
 
+// Servidores para WebRTC: STUN para saber la IP pública y, si está configurado en el .env, nuestro TURN (coturn)
+const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+if (process.env.TURN_URL) {
+    iceServers.push({
+        urls: process.env.TURN_URL,
+        username: process.env.TURN_USER,
+        credential: process.env.TURN_PASS
+    });
+}
+
 // Saca al usuario del Bar y avisa a su sala para que cuelguen la llamada con él
 function salirDelBar(socket, user) {
     if (!user.enBar) return;
@@ -644,7 +654,7 @@ io.on('connection', (socket) => {
         io.to(paquete.para).emit('senyal', { de: socket.id, datos: paquete.datos });
     });
 
-    // Entrar al Bar: respondemos con quién ya está para que el nuevo les llame
+    // Entrar al Bar: respondemos con quién ya está (para que el nuevo les llame) y los servidores STUN/TURN
     socket.on('entrarBar', (respuesta) => {
         const yo = users[socket.id];
         if (!yo || !yo.sala || typeof respuesta !== 'function') return;
@@ -652,7 +662,7 @@ io.on('connection', (socket) => {
         yo.enBar = true;
         const ids = Object.keys(users).filter((id) =>
             id !== socket.id && users[id].sala === yo.sala && users[id].enBar);
-        respuesta(ids);
+        respuesta({ ids, iceServers });
     });
 
     socket.on('salirBar', () => {
