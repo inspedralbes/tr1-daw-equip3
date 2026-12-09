@@ -201,6 +201,7 @@ function salirChat() {
                                     <i class="pi pi-user"></i>
                                 </div>
                                 <span>{{ user.name }}</span>
+                                <span v-if="user.enBar" title="Al xat de veu del Bar">🎙️</span>
                                 <span v-if="user.id === socketStore.socketId" class="you-label">Tú</span>
                             </div>
                         </div>

@@ -207,6 +207,8 @@ Quan l'usuari és al Bar surt un panell amb el nombre de persones connectades i 
 
 Si l'usuari no dona permís al micròfon, pot entrar igualment: escolta els altres però no parla.
 
+A la llista d'usuaris de la sala surt 🎙️ al costat de qui és al xat de veu. Per això la llista `users` inclou el camp `enBar` (`true` o `false`), i el servidor la torna a enviar quan algú entra o surt del Bar.
+
 L'estat de la trucada (si hi és, si està silenciat, amb qui està connectat) es guarda a Pinia, a `client/src/stores/llamadaStore.js`.
 
 ### Servidor TURN (coturn)
