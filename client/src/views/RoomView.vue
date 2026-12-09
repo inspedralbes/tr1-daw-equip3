@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import PhaserCanvas from '../components/PhaserCanvas.vue'
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import '../styles/room.css'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -12,6 +12,7 @@ import Pinturillo from '../components/Pinturillo.vue'
 import MenuJuegos from '../components/MenuJuegos.vue'
 import { useSocketStore } from '../stores/socketStore'
 import Notificacion from '../components/Notificacion.vue'
+import { useLlamadaStore } from '../stores/llamadaStore'
 
 const visible = ref(false);
 
@@ -19,6 +20,13 @@ const zonaActiva = ref(null);
 const router = useRouter();
 const userStore = useUserStore();
 const socketStore = useSocketStore();
+const llamada = useLlamadaStore();
+
+// chat de voz: entrar en la zona Bar del mapa activa la llamada, salir la cuelga
+watch(() => zonaActiva.value?.nom === 'Bar', (enBar) => {
+    if (enBar) llamada.entrarBar();
+    else llamada.salirBar();
+});
 
 const esPrivada = computed(() => {
     return socketStore.datosSala?.isPrivate;
@@ -99,7 +107,10 @@ function horaPartida(p) {
     return new Date(p.hora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-onUnmounted(() => window.removeEventListener('keydown', tecla))
+onUnmounted(() => {
+    window.removeEventListener('keydown', tecla)
+    llamada.salirBar() // si salgo de la sala, cuelgo
+})
 
 function abandonarSala() {
     socketStore.socket.emit('abandonarSala');
@@ -231,7 +242,16 @@ function salirChat() {
                             {{ zonaActiva?.nom }}
                         </span>
                     </div>
-                                       
+
+                    <!-- Panel del chat de voz del Bar -->
+                    <div v-if="llamada.enLlamada" class="panel-voz">
+                        <span>🎙️ Bar · {{ llamada.participantes.length }} conectados</span>
+                        <span v-if="llamada.sinMicro">(sin micro, solo escuchas)</span>
+                        <Button v-else size="small" :label="llamada.muteado ? 'Activar micro' : 'Silenciar'"
+                            :severity="llamada.muteado ? 'danger' : 'secondary'" @click="llamada.silenciar()" />
+                        <Button size="small" label="Salir" severity="danger" @click="llamada.salirBar()" />
+                    </div>
+
                     <PhaserCanvas
                         :username="userStore.username"
                         :bloqueado="!!socketStore.maquina || !!menuMaquina"
@@ -281,6 +301,19 @@ function salirChat() {
 </template>
 
 <style scoped>
+.panel-voz {
+    display: flex;
+    margin-bottom: 12px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: white;
+    font-size: 0.85em;
+}
+
 .aviso-chat {
     display: flex;
     flex-direction: column;
