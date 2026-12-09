@@ -22,39 +22,63 @@ Llistat d'alguns dels punts que han de quedar explicats en aquesta carpeta. Pode
 
 ## Protocol de Socket.IO
 
-El servidor és l'àrbitre: el client demana coses i el servidor les comprova. Si una petició no és vàlida, el servidor la ignora (no envia cap missatge d'error).
+El servidor és l'àrbitre: el client demana coses i el servidor les comprova. Si una petició no és vàlida, el servidor la ignora (no envia cap missatge d'error), excepte en els esdeveniments amb callback, que responen `{ ok: false, error }`.
 
 Cada usuari té dos llocs separats:
 
-- **`sala`**: on és al mapa. El xat és de la sala. Room de Socket.IO: el nom de la sala.
-- **`maquina`**: a quina màquina està jugant o mirant. Room de Socket.IO: `maquina:` + l'identificador.
+- **`sala`**: la sala on és (el seu mapa, el xat i la llista d'usuaris). Room de Socket.IO: l'id de la sala (`"1"`, `"2"`...).
+- **`maquina`**: la màquina on juga o mira. La clau és `sala/màquina` (per exemple `1/tresEnRaya-21`), així dues sales diferents no comparteixen partida. Room de Socket.IO: `maquina:` + la clau.
 
-Així, quan algú entra en una màquina, continua a la mateixa sala i al mateix xat.
+Així, quan algú entra en una màquina, continua a la mateixa sala i al mateix xat. No hi ha sala per defecte: cal crear-ne una o unir-s'hi.
 
 ### Esdeveniments del client al servidor
 
 | Esdeveniment | Dades | Què fa | Condicions |
 |---|---|---|---|
-| `join` | nom (text) | Registra l'usuari i l'entra al `lobby` | El nom no pot estar buit i l'usuari no pot estar ja registrat |
-| `joinSala` | nom de la sala (text) | Entra en una sala. Si en tenia una altra, en surt, i també de la màquina | Estar registrat |
+| `join` | `{ name, character }` + callback | Registra l'usuari i el guarda a la BD. Respon `{ ok: true }` o `{ ok: false, error }` | Nom no buit, màxim 20 caràcters i que ningú connectat el tingui. `character` de `char-1` a `char-6` |
+| `getUsers` | cap | Torna a enviar la llista `users` | — |
+| `getSalas` | callback | Respon amb la llista de sales | — |
+| `crearSala` | `{ name, isPrivate, password }` + callback | Crea la sala i hi entra. Respon `{ ok: true, sala }` | Estar registrat. Nom de màxim 20 caràcters. Contrasenya si és privada |
+| `joinSala` | id de la sala, o `{ salaId, password }` + callback | Entra a la sala (si era en una altra, en surt, i també de la màquina). Respon `{ ok: true, salaId }` | Que existeixi, que no estigui plena (20) i la contrasenya si és privada |
+| `abandonarSala` | cap | Surt de la sala | — |
 | `mensaje` | text | Envia un missatge al xat de la sala | Estar en una sala. Màxim 200 caràcters |
-| `entrarMaquina` | identificador (text), per exemple `tresraya-1` | Entra en una màquina. Si estava en una altra, en surt | Estar en una sala |
+| `jugadorMoviment` | `{ x, y, direccio, moviendose }` | Guarda la posició i l'envia a la resta de la sala | Estar en una sala. `x` i `y` números. `direccio`: `avall`, `amunt`, `esquerra` o `dreta` |
+| `entrarMaquina` | identificador, per exemple `tresEnRaya-21` | Entra a la màquina d'aquesta sala. Si era en una altra, en surt | Estar en una sala. El joc ha de ser `tresEnRaya` o `pinturillo` |
 | `salirMaquina` | cap | Surt de la màquina i deixa lliure el lloc | Estar registrat |
-| `sentarse` | cap | Demana jugar: rep el lloc X o, si està ocupat, l'O | Estar en una màquina |
+| `sentarse` | cap | Demana jugar al 3 en ratlla: rep el lloc X o, si està ocupat, l'O | Estar en una màquina |
 | `jugar` | casella (número del 0 al 8) | Posa la fitxa en una casella | Ser el jugador que té el torn, amb dos jugadors, casella buida i partida no acabada |
 | `reiniciar` | cap | Comença una partida nova | Ser X o O i que la partida hagi acabat |
+| `misEstadisticas` | cap | Demana les meves victòries i derrotes | Estar registrat |
+| `registro` | cap | Demana les últimes partides de la sala | Estar en una sala |
 
-Quan un usuari es desconnecta, el servidor el treu de la màquina i de la llista d'usuaris.
-
-Si un jugador (X o O) surt de la màquina, el tauler es buida. Si surt algú que només mira, la partida continua.
+Quan un usuari es desconnecta, el servidor el treu de la màquina, de la sala i de la llista d'usuaris. Si un jugador (X o O) surt de la màquina, el tauler es buida. Si surt algú que només mira, la partida continua.
 
 ### Esdeveniments del servidor al client
 
 | Esdeveniment | Qui el rep | Dades | Quan s'envia |
 |---|---|---|---|
 | `users` | Tothom | Llista d'usuaris | Quan algú es registra, canvia de sala, entra o surt d'una màquina, o es desconnecta |
-| `mensaje` | La sala | `{ nombre, texto }` | Quan algú escriu al xat |
-| `partida` | La màquina | Estat de la partida | Quan algú entra a la màquina i quan canvia la partida |
+| `salasActualizadas` | Tothom | Llista de sales | Quan es crea una sala, algú hi entra o en surt |
+| `datosSala` | Qui entra a la sala | `{ id, name, isPrivate, codigo }` | En crear una sala o unir-s'hi |
+| `jugadoresIniciales` | Qui entra a la sala | Llista de jugadors amb la seva posició | En crear una sala o unir-s'hi, per pintar els que ja hi són |
+| `jugadorMoviment` | La sala (menys qui es mou) | `{ id, nombre, character, x, y, direccio, moviendose }` | Quan algú es mou |
+| `jugadorSortit` | La sala | id de l'usuari | Quan algú surt de la sala |
+| `mensaje` | La sala | `{ nombre, texto }` o `{ tipo, texto }` | Missatges del xat i avisos (vegeu més avall) |
+| `avisoCerrado` | La sala | identificador de la màquina | Quan una partida que esperava jugadors s'omple o comença (s'amaga el botó Unir-se) |
+| `partida` | La màquina | Estat de la partida del 3 en ratlla | Quan algú entra a la màquina i quan canvia la partida |
+| `misEstadisticas` | Qui ho demana, i els jugadors en acabar una partida | `{ victorias, derrotas }` | Quan es demana i quan acaba una partida |
+| `registro` | Qui ho demana | Llista de partides de la sala | Quan es demana |
+
+Tipus de `mensaje`:
+
+| `tipo` | Exemple | Camps extra |
+|---|---|---|
+| (cap) | Missatge normal del xat | `nombre` |
+| `entrada` / `salida` | "Anna ha entrado en la sala" | — |
+| `sistema` | "¡Ya hay dos jugadores!" | — |
+| `espera` | "Anna está esperando a otro jugador..." | `maquina`, `juego`, `jugador` (per al botó Unir-se) |
+
+El **Pinturillo** (esdeveniments `pinturillo:unirse`, `pinturillo:empezar`, `pinturillo:listo`, `pinturillo:trazo`, `pinturillo:pedirLienzo`, `pinturillo:votar` i `pinturillo:intento`) el documenten els seus autors.
 
 ### Exemples de dades
 
@@ -62,8 +86,26 @@ Si un jugador (X o O) surt de la màquina, el tauler es buida. Si surt algú que
 
 ```json
 [
-  { "id": "k3J9aQ", "name": "Anna", "sala": "sala1", "maquina": "tresraya-1" },
-  { "id": "p8Lm2x", "name": "Marc", "sala": "sala1", "maquina": null }
+  { "id": "k3J9aQ", "name": "Anna", "sala": "1", "maquina": "1/tresEnRaya-21", "character": "char-2" },
+  { "id": "p8Lm2x", "name": "Marc", "sala": "1", "maquina": null, "character": "char-5" }
+]
+```
+
+`crearSala` (petició i resposta):
+
+```json
+{ "name": "Retro", "isPrivate": true, "password": "1234" }
+```
+
+```json
+{ "ok": true, "sala": { "id": "1", "name": "Retro", "isPrivate": true, "players": 1, "maxPlayers": 20 } }
+```
+
+`registro`:
+
+```json
+[
+  { "minijuego": "tresraya", "ganadores": ["Anna"], "perdedores": ["Marc"], "empate": false, "hora": 1765290000000 }
 ]
 ```
 
@@ -96,7 +138,7 @@ El tauler es numera així:
  6 | 7 | 8
 ```
 
-Les partides es guarden a la memòria del servidor: si el servidor es reinicia, s'esborren.
+Les partides i el registre es guarden a la memòria del servidor: si el servidor es reinicia, s'esborren. Les victòries i derrotes es guarden a SQLite (`backend/data`) i no es perden.
 
 ---
 
