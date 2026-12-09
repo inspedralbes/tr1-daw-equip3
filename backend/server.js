@@ -185,11 +185,34 @@ function salirDeMaquina(socket, user) {
     const maquinaActual = user.maquina;
     const partida = getPartida(maquinaActual);
     const jugadoresAntes = [partida.X, partida.O].filter(j => j !== null).length;
+    const salaVoz = 'voz:' + maquinaActual;
 
-    socket.leave('maquina:' + user.maquina);
-    dejarPartida(socket.id, user.maquina);
+    // Salir de la máquina y de su sala de voz
+    socket.leave('maquina:' + maquinaActual);
+    socket.leave(salaVoz);
+    dejarPartida(socket.id, maquinaActual);
 
-    // Contamos los jugadores que quedan
+    // Actualizar la lista de jugadores que siguen en la partida
+    let usuariosVoz = [];
+
+    if (partida.tipo === 'pinturillo') {
+        usuariosVoz = partida.jugadores.map(j => ({
+            id: j.id,
+            nombre: j.nombre
+        }));
+    } else {
+        usuariosVoz = [partida.X, partida.O]
+            .filter(j => j !== null)
+            .map(j => ({
+                id: j.id,
+                nombre: j.nombre
+            }));
+    }
+
+    // Avisar a los jugadores que siguen conectados
+    io.to(salaVoz).emit('voz:usuarios', usuariosVoz);
+
+    // Contamos los jugadores que quedan (tresEnRaya)
     const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
 
     // Si queda uno avisamos de que esta esperando
@@ -485,6 +508,25 @@ io.on('connection', (socket) => {
         });
     });
 
+    // Enviar señales WebRTC entre jugadores de la misma partida
+    socket.on('voz:senal', ({destino, senal}) => {
+        const user = users[socket.id];
+        const otroSocket = io.sockets.sockets.get(destino);
+
+        if(!user || !user.maquina || !otroSocket) return;
+
+        const salaVoz = 'voz:' + user.maquina;
+
+        // Comprobar que ambos están en la misma sala de voz
+        if (!socket.rooms.has(salaVoz) || !otroSocket.rooms.has(salaVoz)) return;
+
+        io.to(destino).emit('voz:senal', {
+            origen: socket.id,
+            senal: senal
+        });
+
+    });
+
     socket.on('sentarse', () => {
         const user = users[socket.id];
         if (!user || !user.maquina) return; // tiene que estar en una máquina
@@ -499,6 +541,22 @@ io.on('connection', (socket) => {
             partida.X = jugador;
         } else if (!partida.O) {
             partida.O = jugador;
+        }
+
+        // Si he conseguido sentarme, entro en la sala de voz de mi partida
+        if (partida.X?.id === socket.id || partida.O?.id === socket.id) {
+            const salaVoz = 'voz:' + user.maquina;
+
+            socket.join(salaVoz);
+
+            io.to(salaVoz).emit('voz:usuarios', 
+                [partida.X, partida.O]
+                    .filter(j => j !== null)
+                    .map(j => ({
+                        id: j.id,
+                        nombre: j.nombre
+                    }))
+            );
         }
         const jugadoresAhora = [partida.X, partida.O].filter(j => j !== null).length;
 
@@ -656,6 +714,17 @@ io.on('connection', (socket) => {
             if (partida.jugadores.length === MAX_JUGADORES) {
                 cerrarAviso(user.maquina); // ya está llena
             }
+        }
+        // Si estoy apuntado, entro en la sala de voz
+        if (partida.jugadores.some(j => j.id === socket.id)) {
+            const salaVoz = 'voz:' + user.maquina;
+            socket.join(salaVoz);
+            io.to(salaVoz).emit('voz:usuarios',
+                partida.jugadores.map(j => ({
+                    id: j.id,
+                    nombre: j.nombre
+                }))
+            );
         }
 
         sendPartida(user.maquina);
