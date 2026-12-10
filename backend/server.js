@@ -527,6 +527,16 @@ io.on('connection', (socket) => {
             texto: texto.trim()
         });
     });
+    
+    // Enviar la configuración STUN/TURN a los jugadores de una partida
+    socket.on('voz:configuracion', (respuesta) => {
+        const user = users[socket.id];
+
+        if (!user || !user.maquina || !socket.rooms.has('voz:' + user.maquina)) return;
+        if (typeof respuesta !== 'function') return;
+
+        respuesta({ iceServers });
+    });
 
     // Enviar señales WebRTC entre jugadores de la misma partida
     socket.on('voz:senal', ({destino, senal}) => {

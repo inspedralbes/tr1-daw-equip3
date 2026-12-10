@@ -13,7 +13,6 @@ import MenuJuegos from '../components/MenuJuegos.vue'
 import { useSocketStore } from '../stores/socketStore'
 import { useLlamadaStore } from '../stores/llamadaStore'
 import Notificacion from '../components/Notificacion.vue'
-import { useLlamadaStore } from '../stores/llamadaStore'
 
 const visible = ref(false);
 
