@@ -35,6 +35,24 @@ export const useLlamadaStore = defineStore('llamada', () => {
     function esIniciador(id) {
         return socket.id < id;
     }
+    // guarda los servidores en configuracion
+    function obtenerConfiguracionVoz() {
+        return new Promise((resolve, reject) => {
+            socket.emit('voz:configuracion', (respuesta) => {
+                if (!respuesta || !respuesta.iceServers) {
+                    reject(new Error('No se ha recibido la configuración ICE'));
+                    return;
+                }
+
+                configuracion = {
+                    iceServers: respuesta.iceServers //si recibe la conf se la asigna a configuracion
+                };
+
+                resolve();
+            });
+        });
+    }
+
     // para chats de voz en minijuegos
     function crearConexionVoz(id) {
         const conexion = new RTCPeerConnection(configuracion);
@@ -222,10 +240,18 @@ export const useLlamadaStore = defineStore('llamada', () => {
     );
 
     async function entrarVoz() {
-        if (vozActiva.value) return;
-
         vozActiva.value = true;
         vozMuteada.value = false;
+
+        try {
+            await obtenerConfiguracionVoz();
+        } catch (error) {
+            console.error('Error al obtener los servidores STUN/TURN:', error);
+            vozActiva.value = false;
+            return;
+        }
+
+        if (!vozActiva.value) return;
 
         try {
             microfonoVoz = await navigator.mediaDevices.getUserMedia({
