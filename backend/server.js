@@ -36,7 +36,8 @@ function sendUsers() {
         name: u.name, 
         sala: u.sala, 
         maquina: u.maquina,
-        character: u.character 
+        character: u.character,
+        enBar: !!u.enBar // para mostrar quién está en el chat de voz
     }));
     io.emit('users', lista);
 }
@@ -231,11 +232,30 @@ function salirDeMaquina(socket, user) {
     user.maquina = null;
 }
 
+// Servidores para WebRTC: STUN para saber la IP pública y, si está configurado en el .env, nuestro TURN (coturn)
+const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+if (process.env.TURN_URL) {
+    iceServers.push({
+        urls: process.env.TURN_URL,
+        username: process.env.TURN_USER,
+        credential: process.env.TURN_PASS
+    });
+}
+
+// Saca al usuario del Bar y avisa a su sala para que cuelguen la llamada con él
+function salirDelBar(socket, user) {
+    if (!user.enBar) return;
+    user.enBar = false;
+    socket.to(user.sala).emit('salirBar', socket.id);
+    sendUsers(); // la lista de usuarios ya no lo marca en el Bar
+}
+
 function treureUsuariDeSalaActual(socket) {
     const user = users[socket.id];
     if (!user || !user.sala) return;
 
     salirDeMaquina(socket, user); // al salir de la sala también sale de la máquina
+    salirDelBar(socket, user); // y del Bar, para que los demás cuelguen
 
     const salaActual = rooms[user.sala];
 
@@ -681,6 +701,34 @@ io.on('connection', (socket) => {
             direccio: user.direccio,
             moviendose: user.moviendose
         });
+    });
+
+    // Señalización WebRTC: el servidor solo reenvía, el audio va directo entre navegadores
+    socket.on('senyal', (paquete) => {
+        const yo = users[socket.id];
+        const otro = users[paquete?.para];
+
+        if (!yo || !otro) return;            // los dos tienen que existir
+        if (!yo.sala || yo.sala !== otro.sala) return; // y estar en la misma sala
+
+        io.to(paquete.para).emit('senyal', { de: socket.id, datos: paquete.datos });
+    });
+
+    // Entrar al Bar: respondemos con quién ya está (para que el nuevo les llame) y los servidores STUN/TURN
+    socket.on('entrarBar', (respuesta) => {
+        const yo = users[socket.id];
+        if (!yo || !yo.sala || typeof respuesta !== 'function') return;
+
+        yo.enBar = true;
+        sendUsers(); // la lista de usuarios lo marca en el Bar
+        const ids = Object.keys(users).filter((id) =>
+            id !== socket.id && users[id].sala === yo.sala && users[id].enBar);
+        respuesta({ ids, iceServers });
+    });
+
+    socket.on('salirBar', () => {
+        const yo = users[socket.id];
+        if (yo) salirDelBar(socket, yo);
     });
 
     socket.on('disconnect', () => {

@@ -16,8 +16,29 @@ services:
       - "127.0.0.1:${BACK_PORT}:3000"
     environment:
       - PORT=3000
+      - TURN_URL=${TURN_URL}
+      - TURN_USER=${TURN_USER}
+      - TURN_PASS=${TURN_PASS}
     volumes:
       - datos-backend:/app/data
+
+  # Servidor TURN: retransmet l'àudio quan un tallafocs no deixa connectar directament
+  # Aquests ports han de ser públics (no 127.0.0.1): els navegadors s'hi connecten des de fora
+  turn:
+    image: coturn/coturn
+    container_name: pixelplaza-turn
+    restart: unless-stopped
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
+    command: >
+      -n --no-cli --lt-cred-mech --fingerprint
+      --realm=arcadia
+      --user=${TURN_USER}:${TURN_PASS}
+      --listening-port=3478
+      --min-port=49160 --max-port=49200
+      --external-ip=${TURN_IP}
 
 volumes:
   datos-backend:

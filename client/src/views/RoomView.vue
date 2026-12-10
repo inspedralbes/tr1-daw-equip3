@@ -13,6 +13,7 @@ import MenuJuegos from '../components/MenuJuegos.vue'
 import { useSocketStore } from '../stores/socketStore'
 import { useLlamadaStore } from '../stores/llamadaStore'
 import Notificacion from '../components/Notificacion.vue'
+import { useLlamadaStore } from '../stores/llamadaStore'
 
 const visible = ref(false);
 
@@ -20,6 +21,13 @@ const zonaActiva = ref(null);
 const router = useRouter();
 const userStore = useUserStore();
 const socketStore = useSocketStore();
+const llamada = useLlamadaStore();
+
+// chat de voz: entrar en la zona Bar del mapa activa la llamada, salir la cuelga
+watch(() => zonaActiva.value?.nom === 'Bar', (enBar) => {
+    if (enBar) llamada.entrarBar();
+    else llamada.salirBar();
+});
 const llamadaStore = useLlamadaStore();
 
 const pestanyaActiva = ref('chat');
@@ -225,6 +233,7 @@ watch(estaEnPartida, (jugando) => {
                                     <i class="pi pi-user"></i>
                                 </div>
                                 <span>{{ user.name }}</span>
+                                <span v-if="user.enBar" title="Al xat de veu del Bar">🎙️</span>
                                 <span v-if="user.id === socketStore.socketId" class="you-label">Tú</span>
                             </div>
                         </div>
@@ -266,7 +275,16 @@ watch(estaEnPartida, (jugando) => {
                             {{ zonaActiva?.nom }}
                         </span>
                     </div>
-                                       
+
+                    <!-- Panel del chat de voz del Bar -->
+                    <div v-if="llamada.enLlamada" class="panel-voz">
+                        <span>🎙️ Bar · {{ llamada.participantes.length }} conectados</span>
+                        <span v-if="llamada.sinMicro">(sin micro, solo escuchas)</span>
+                        <Button v-else size="small" :label="llamada.muteado ? 'Activar micro' : 'Silenciar'"
+                            :severity="llamada.muteado ? 'danger' : 'secondary'" @click="llamada.silenciar()" />
+                        <Button size="small" label="Salir" severity="danger" @click="llamada.salirBar()" />
+                    </div>
+
                     <PhaserCanvas
                         :username="userStore.username"
                         :bloqueado="!!socketStore.maquina || !!menuMaquina"
@@ -366,6 +384,19 @@ watch(estaEnPartida, (jugando) => {
 </template>
 
 <style scoped>
+.panel-voz {
+    display: flex;
+    margin-bottom: 12px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: white;
+    font-size: 0.85em;
+}
+
 .aviso-chat {
     display: flex;
     flex-direction: column;
