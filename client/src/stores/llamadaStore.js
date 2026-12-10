@@ -17,6 +17,7 @@ export const useLlamadaStore = defineStore('llamada', () => {
 
     // servidores STUN/TURN: nos los da el servidor al entrar al Bar
     let configuracion = {};
+    let configuracionVoz = {};
 
     // Chat de voz de las máquinas de Arcadia
     const socketStore = useSocketStore();
@@ -44,8 +45,8 @@ export const useLlamadaStore = defineStore('llamada', () => {
                     return;
                 }
 
-                configuracion = {
-                    iceServers: respuesta.iceServers //si recibe la conf se la asigna a configuracion
+                configuracionVoz = {
+                    iceServers: respuesta.iceServers
                 };
 
                 resolve();
@@ -55,7 +56,7 @@ export const useLlamadaStore = defineStore('llamada', () => {
 
     // para chats de voz en minijuegos
     function crearConexionVoz(id) {
-        const conexion = new RTCPeerConnection(configuracion);
+        const conexion = new RTCPeerConnection(configuracionVoz);
         if(microfonoVoz){
             microfonoVoz.getTracks().forEach((pista) => {
                 conexion.addTrack(pista,microfonoVoz);
@@ -193,7 +194,7 @@ export const useLlamadaStore = defineStore('llamada', () => {
         }
 
         procesarSenalVoz(origen, senal);
-    });;
+    });
 
     //cuando alguien sale del chat de voz
     function colgarVoz(id) {
@@ -248,6 +249,7 @@ export const useLlamadaStore = defineStore('llamada', () => {
         } catch (error) {
             console.error('Error al obtener los servidores STUN/TURN:', error);
             vozActiva.value = false;
+            alert('No se ha podido conectar al chat de voz. Inténtalo de nuevo.');
             return;
         }
 
@@ -269,6 +271,7 @@ export const useLlamadaStore = defineStore('llamada', () => {
             microfonoVoz?.getTracks().forEach((pista) => pista.stop());
             microfonoVoz = null;
             vozPreparada = false;
+            senalesPendientes = [];
             return;
         }
 
