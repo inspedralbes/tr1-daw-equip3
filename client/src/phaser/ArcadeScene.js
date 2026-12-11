@@ -223,6 +223,20 @@ export class ArcadeScene extends Phaser.Scene {
             this.crearJugadorOtro(jugador);
         });
 
+        //escucha cuando llega una nueva lista de jugadores iniciales
+        this.socketStore.socket.on('jugadoresIniciales', this.listenerJugadoresIniciales = (jugadores) => {
+
+            //eliminamos los sprites de la sala anterior
+            Object.keys(this.jugadoresOtros).forEach((id) => {
+                this.eliminarJugadorOtro(id);
+            });
+
+            //creamos los sprites de los jugadores de la nueva sala
+            jugadores.forEach((jugador) => {
+                this.crearJugadorOtro(jugador);
+            });
+        });
+
         //escucha los movimientos de los demas jugadores
         this.socketStore.socket.on('jugadorMoviment', this.listenerMovimiento = (datos) => {
             this.actualizarJugadorOtro(datos);
@@ -260,6 +274,7 @@ export class ArcadeScene extends Phaser.Scene {
         this.events.once('shutdown', () => {
             this.socketStore.socket.off('jugadorMoviment', this.listenerMovimiento);
             this.socketStore.socket.off('jugadorSortit', this.listenerSalida);
+            this.socketStore.socket.off('jugadoresIniciales', this.listenerJugadoresIniciales);
         });
     }
 
