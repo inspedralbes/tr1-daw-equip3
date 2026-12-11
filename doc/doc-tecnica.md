@@ -1,4 +1,4 @@
-# Documentació d'Arcadia
+# Documentació técnica d'Arcadia
 
 ## Objectius
 
