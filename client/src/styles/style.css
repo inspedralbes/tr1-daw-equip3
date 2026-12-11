@@ -1,0 +1,786 @@
+/* 1. IMPORTS, RESET Y VARIABLES */
+
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --fs-title: clamp(2rem, 1.2rem + 4vw, 4rem);
+    --fs-subtitle: clamp(0.875rem, 0.8rem + 0.4vw, 1.125rem);
+    --fs-label: clamp(1rem, 0.9rem + 0.6vw, 1.5rem);
+    --fs-input: clamp(0.9rem, 0.85rem + 0.3vw, 1.125rem);
+    --fs-button: clamp(1rem, 0.9rem + 0.6vw, 1.5rem);
+
+    --gap-page: clamp(1rem, 4vw, 3rem);
+    --gap-card: clamp(1.5rem, 5vh, 3.75rem);
+
+    --char-size: clamp(7.5rem, 20vw, 10.625rem);
+}
+
+/* 2. ESTILOS GENERALES */
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    background-color: #36086b;
+    color: white;
+    font-family: 'Silkscreen', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+}
+
+.login-page,
+.lobbies-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: var(--gap-page);
+    padding-top: clamp(2rem, 18vh, 12.5rem);
+    padding-bottom: 2rem;
+}
+
+label {
+    font-size: var(--fs-label);
+}
+
+/* 3. CABECERA ARCADIA */
+
+.brand-header {
+    text-align: center;
+}
+
+.brand-header h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: var(--fs-title);
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.brand-header h2 {
+    font-size: var(--fs-subtitle);
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 15px;
+}
+
+/* 4. CONTENEDORES GENERALES */
+
+.login-card,
+.lobbies-card {
+    width: 100%;
+    max-width: 56.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--gap-card);
+}
+
+.login-card,
+.lobbies-content,
+.create-room-popup {
+    background-color: #15112e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* 5. LOGIN */
+
+.form-columns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+    gap: 2rem 2.5rem;
+}
+
+.column-left,
+.column-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.column-left {
+    flex: 1 1 19.375rem;
+    align-items: flex-start;
+    margin-top: 1.5rem;
+}
+
+.column-right {
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.column-right label {
+    white-space: nowrap;
+}
+
+.column-left input {
+    width: 100%;
+    max-width: 19.375rem;
+    padding: 0.75rem 1rem;
+    font-size: var(--fs-input);
+    font-family: inherit;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.25);
+    border: none;
+    outline: none;
+}
+
+.column-left input:focus-visible {
+    outline: 2px solid #8c44f5;
+    outline-offset: 2px;
+}
+
+.column-left input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.form-footer {
+    margin-top: 0.625rem;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.enter-btn {
+    background-color: #7928ec;
+    color: white;
+    font-family: inherit;
+    font-size: var(--fs-button);
+    border: none;
+    padding: 0.875rem clamp(2rem, 8vw, 5.3rem);
+    max-width: 100%;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.enter-btn:hover {
+    background-color: #8c44f5;
+}
+
+.enter-btn:active {
+    transform: scale(0.98);
+}
+
+/* Diseño nuevo de Login */
+
+.login-page {
+    justify-content: center;
+    padding-top: var(--gap-page);
+}
+
+.login-card {
+    --char-size: clamp(11rem, 22vw, 15rem);
+    max-width: 58rem;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    gap: 2.5rem;
+}
+
+.login-card .brand-header {
+    width: 100%;
+}
+
+.login-card .form-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 3rem;
+}
+
+.login-card .column-left {
+    margin-top: 0;
+    justify-content: center;
+    gap: 1.25rem;
+}
+
+.login-card .column-right {
+    justify-content: center;
+    gap: 1.25rem;
+}
+
+.login-card label {
+    font-size: clamp(0.9rem, 1vw, 1.1rem);
+}
+
+.login-card .column-left input {
+    max-width: none;
+    padding: 1rem;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+}
+
+.login-card .form-footer {
+    margin-top: 0;
+}
+
+.login-card .enter-btn {
+    min-width: 14rem;
+    border-radius: 6px;
+}
+
+/* 6. SELECTOR DE PERSONAJES */
+
+.character-selector {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.character-box {
+    width: var(--char-size);
+    height: var(--char-size);
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.25);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.character-placeholder {
+    font-size: 4rem;
+}
+
+.arrow-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.375rem);
+    cursor: pointer;
+    padding: 0.625rem;
+    transition: transform 0.15s;
+}
+
+.arrow-btn:hover {
+    transform: scale(1.2);
+}
+
+/* Personalización dentro de Login */
+
+.login-card .character-selector {
+    gap: 1rem;
+}
+
+.login-card .character-box {
+    width: var(--char-size);
+    height: var(--char-size);
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+}
+
+.login-card .character-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.login-card .arrow-btn {
+    color: #b69aff;
+}
+
+.login-card .arrow-btn:hover {
+    color: white;
+}
+
+/* 7. LOBBIES */
+
+.lobbies-card {
+    flex: 1;
+    min-height: 0;
+    gap: 2.5rem;
+}
+
+.lobbies-content {
+    width: 100%;
+    max-width: 38rem;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+}
+
+.lobbies-title {
+    font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+}
+
+.lobbies-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 28rem;
+    flex: 0 0 auto;
+}
+
+.lobbies-list-box {
+    height: clamp(9.5rem, 26vh, 15.5rem);
+    min-height: 11rem;
+    max-height: clamp(12rem, 35vh, 22rem);
+    flex: 0 0 auto;
+    overflow-y: auto;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    padding: 0.5rem;
+}
+
+.lobbies-list-box::-webkit-scrollbar {
+    width: 8px;
+}
+
+.lobbies-list-box::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.lobbies-list-box::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.lobbies-list-box::-webkit-scrollbar-thumb:hover {
+    background: #8c44f5;
+}
+
+.lobbies-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.lobby-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    background-color: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
+}
+
+.lobby-item:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.lobby-item.is-selected {
+    background-color: rgba(121, 40, 236, 0.55);
+    outline: 2px solid #8c44f5;
+}
+
+.lobby-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lobby-players {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.8);
+    flex-shrink: 0;
+}
+
+.lobbies-empty {
+    height: 100%;
+    min-height: 8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.9rem;
+}
+
+/* 8. MODALES */
+
+.modal-card {
+    width: 100%;
+    max-width: 24rem;
+    min-width: 0;
+}
+
+.create-room-popup {
+    width: 100%;
+    max-width: 38rem;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    gap: 2rem;
+}
+
+.modal-title {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(1.15rem, 1rem + 0.8vw, 1.75rem);
+    margin-bottom: 0.5rem;
+}
+
+.create-room-popup .modal-title {
+    font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+}
+
+.modal-subtitle {
+    text-align: center;
+    line-height: 1.4;
+    margin-bottom: 1.25rem;
+}
+
+.modal-form {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.create-room-popup .modal-form {
+    max-width: 28rem;
+}
+
+.modal-field {
+    min-width: 0;
+}
+
+.modal-error {
+    max-width: 100%;
+    min-width: 0;
+    color: #ff80ab;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.modal-field label,
+.modal-label {
+    font-size: clamp(0.9rem, 0.85rem + 0.3vw, 1.125rem);
+}
+
+.modal-field input[type='text'],
+.modal-field input[type='password'] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: var(--fs-input);
+    font-family: inherit;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.25);
+    border: 2px solid transparent;
+    outline: none;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.modal-field input[type='text']:hover:not(:disabled),
+.modal-field input[type='password']:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.32);
+}
+
+.modal-field input[type='text']:focus-visible,
+.modal-field input[type='password']:focus-visible {
+    border-color: #8c44f5;
+    outline: 2px solid #8c44f5;
+    outline-offset: 2px;
+}
+
+.modal-field input::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.modal-field input:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Campos específicos */
+
+#room-password::placeholder {
+    font-size: clamp(0.9rem, 0.68rem + 0.2vw, 0.88rem);
+}
+
+#join-room-password {
+    margin-top: 0;
+}
+
+#join-room-password::placeholder {
+    font-size: clamp(0.72rem, 0.68rem + 0.2vw, 0.88rem);
+}
+
+/* 9. BOTONES */
+
+/* Botón volver */
+
+.back-btn {
+    align-self: flex-start;
+    margin-top: 1.5rem;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.75);
+    font-family: inherit;
+    font-size: clamp(0.8rem, 0.75rem + 0.3vw, 1rem);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s, transform 0.15s;
+}
+
+.back-btn:hover {
+    color: white;
+    transform: translateX(-4px);
+}
+
+/* Botones generales de lobbies y modales */
+
+.lobby-btn {
+    font-family: inherit;
+    font-size: var(--fs-button);
+    border: none;
+    padding: 0.875rem 1.5rem;
+    width: 100%;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.lobby-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.lobby-btn:active {
+    transform: scale(0.98);
+}
+
+.create-btn {
+    background-color: #7928ec;
+    color: white;
+}
+
+.create-btn:hover {
+    background-color: #8c44f5;
+}
+
+.join-btn,
+.cancel-btn {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+.join-btn:hover {
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+.cancel-btn:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.32);
+}
+
+.lobby-btn:focus-visible {
+    outline: 2px solid #8c44f5;
+    outline-offset: 2px;
+}
+
+/* Botones del modal */
+
+.modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+}
+
+.visibility-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.visibility-btn {
+    font-family: inherit;
+    font-size: var(--fs-input);
+    padding: 0.7rem 0.85rem;
+    color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.15);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.visibility-btn:hover {
+    background-color: rgba(255, 255, 255, 0.25);
+    color: white;
+}
+
+.visibility-btn.is-active {
+    background-color: rgba(121, 40, 236, 0.65);
+    border-color: #8c44f5;
+    color: white;
+}
+
+.visibility-btn:active {
+    transform: scale(0.98);
+}
+
+.visibility-btn:focus-visible {
+    outline: 2px solid #8c44f5;
+    outline-offset: 2px;
+}
+
+.password-input-wrapper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.25);
+    border: 2px solid transparent;
+    transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.password-input-wrapper:hover:not(.is-disabled) {
+    background-color: rgba(255, 255, 255, 0.32);
+}
+
+.password-input-wrapper:focus-within:not(.is-disabled) {
+    border-color: #8c44f5;
+}
+
+.password-input-wrapper.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.password-input-wrapper input {
+    flex: 1;
+    min-width: 0;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    padding-right: 0.25rem;
+}
+
+.toggle-password-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    padding: 0 0.75rem;
+    align-self: stretch;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.1s;
+}
+
+.toggle-password-btn:hover:not(:disabled) {
+    color: white;
+    transform: scale(1.08);
+}
+
+.toggle-password-btn:disabled {
+    cursor: not-allowed;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.toggle-password-btn:focus-visible {
+    outline: 2px solid #8c44f5;
+    outline-offset: -2px;
+}
+
+/* Separación de campos */
+
+#room-name,
+.password-input-wrapper,
+.visibility-options {
+    margin-top: 0.4rem;
+}
+
+
+/* 10. RESPONSIVE */
+
+/* Pantallas bajas */
+
+@media (max-height: 40rem) {
+    .login-card,
+    .lobbies-card {
+        gap: 1.25rem;
+    }
+}
+
+/* Pantallas estrechas */
+
+@media (max-width: 36rem) {
+    .column-right label {
+        white-space: normal;
+        text-align: center;
+    }
+
+    .column-left {
+        margin-top: 0;
+        align-items: stretch;
+    }
+
+    .column-left input {
+        max-width: none;
+    }
+
+    .login-card {
+        padding: 1.5rem;
+        gap: 2rem;
+    }
+
+    .login-card .form-columns {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+
+    .login-card .column-left,
+    .login-card .column-right {
+        width: 100%;
+    }
+
+    .login-card .character-box {
+        width: 11rem;
+        height: 11rem;
+    }
+
+    .lobbies-card {
+        gap: 2rem;
+    }
+
+    .lobbies-content,
+    .create-room-popup {
+        padding: 1.5rem;
+        gap: 1.5rem;
+    }
+}
+
+/* 11. ACCESIBILIDAD */
+
+.arrow-btn:focus-visible,
+.enter-btn:focus-visible,
+.back-btn:focus-visible {
+    outline: 2px solid #8c44f5;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}

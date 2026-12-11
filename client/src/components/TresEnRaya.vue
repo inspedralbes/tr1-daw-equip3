@@ -1,8 +1,9 @@
 <script setup>
 import { useSocketStore } from '../stores/socketStore'
 
-const socketStore = useSocketStore()
-const emit = defineEmits(['cerrar'])
+const socketStore = useSocketStore();
+const emit = defineEmits(['cerrar']);
+
 </script>
 
 <template>

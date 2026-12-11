@@ -210,45 +210,48 @@ function tancarPasswordModal() {
 
 <template>
   <main class="lobbies-page">
+    <BrandHeader />
     <!-- Vista normal de lobbies -->
     <template v-if="!showCreateModal && !showPasswordModal">
       <section class="lobbies-card">
-        <BrandHeader />
+        
+        <div class="lobbies-content">
+          <h3 class="lobbies-title">Lobbies</h3>
 
-        <h3 class="lobbies-title">Lobbies</h3>
+          <div class="lobbies-panel">
+            <button class="lobby-btn create-btn" @click="crearSala">Crear sala</button>
 
-        <div class="lobbies-panel">
-          <button class="lobby-btn create-btn" @click="crearSala">Crear sala</button>
+            <div class="lobbies-list-box" role="listbox" aria-label="Lista de lobbies disponibles">
+              <ul v-if="lobbies.length > 0" class="lobbies-list">
+                <li
+                  v-for="lobby in lobbies"
+                  :key="lobby.id"
+                  class="lobby-item"
+                  :class="{ 'is-selected': selectedLobbyId === lobby.id }"
+                  @click="seleccionarLobby(lobby.id)"
+                >
+                  <span class="lobby-name">
+                    {{ lobby.name }}
+                    <span v-if="lobby.isPrivate" class="lobby-badge">[Privada]</span>
+                  </span>
+                  <span class="lobby-players">{{ lobby.players }}/{{ lobby.maxPlayers }}</span>
+                </li>
+              </ul>
 
-          <div class="lobbies-list-box" role="listbox" aria-label="Lista de lobbies disponibles">
-            <ul v-if="lobbies.length > 0" class="lobbies-list">
-              <li
-                v-for="lobby in lobbies"
-                :key="lobby.id"
-                class="lobby-item"
-                :class="{ 'is-selected': selectedLobbyId === lobby.id }"
-                @click="seleccionarLobby(lobby.id)"
-              >
-                <span class="lobby-name">
-                  {{ lobby.name }}
-                  <span v-if="lobby.isPrivate" class="lobby-badge">[Privada]</span>
-                </span>
-                <span class="lobby-players">{{ lobby.players }}/{{ lobby.maxPlayers }}</span>
-              </li>
-            </ul>
+              <p v-else class="lobbies-empty">No hi ha lobbies disponibles</p>
+            </div>
+            
 
-            <p v-else class="lobbies-empty">No hi ha lobbies disponibles</p>
+            <p v-if="lobbyError" class="modal-error">{{ lobbyError }}</p>
+
+            <button
+              class="lobby-btn join-btn"
+              :disabled="!selectedLobbyId || isJoining"
+              @click="unirSe"
+            >
+              {{ isJoining ? 'Unint-se...' : 'Unir-se a sala' }}
+            </button>
           </div>
-
-          <p v-if="lobbyError" class="modal-error">{{ lobbyError }}</p>
-
-          <button
-            class="lobby-btn join-btn"
-            :disabled="!selectedLobbyId || isJoining"
-            @click="unirSe"
-          >
-            {{ isJoining ? 'Unint-se...' : 'Unir-se a sala' }}
-          </button>
         </div>
       </section>
 

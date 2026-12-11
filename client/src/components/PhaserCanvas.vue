@@ -3,8 +3,12 @@
     import Phaser from 'phaser';
     import { ArcadeScene } from '../phaser/ArcadeScene';
     import { useUserStore } from '../stores/userStore';
-
+    import { useSocketStore } from '../stores/socketStore';    
+    
+    
     const userStore = useUserStore();
+    const socketStore = useSocketStore();
+
     const emit = defineEmits(['canviZona', 'canviMaquina']);    
     const props = defineProps({
         username: String,
@@ -21,6 +25,8 @@
 
         // Passem el nom de l'usuari
         arcadeScene.username = props.username;
+        arcadeScene.character = userStore.character;
+        arcadeScene.socketStore = socketStore;
 
         game = new Phaser.Game({
             type: Phaser.AUTO,

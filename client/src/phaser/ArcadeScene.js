@@ -18,10 +18,16 @@ export class ArcadeScene extends Phaser.Scene {
         this.load.tilemapTiledJSON('mapa_arcade', '/assets/maps/mapa.json');
 
         // Personaje
-        this.load.spritesheet('george', '/assets/sprites/george.png', {
-            frameWidth: 48,
-            frameHeight: 48
-        });
+        for(let i = 1; i <= 6; i++){
+            this.load.spritesheet(
+                `char-${i}`,
+                `/assets/sprites/char-${i}/spritesheet.png`,
+                {
+                    frameWidth: 48,
+                    frameHeight: 48
+                }
+            );
+        }
     }
 
     create() {
@@ -29,7 +35,8 @@ export class ArcadeScene extends Phaser.Scene {
 
         this.zones = [];
         this.zonaActual = null;
-
+        this.jugadoresOtros = {};
+        
         // Cargamos los tilesets
         const floors = map.addTilesetImage('arcadia_tileset_32x32', 'floors');
         const arcadeAssets = map.addTilesetImage('assetsArcadeV1', 'arcadeAssets');
@@ -61,8 +68,8 @@ export class ArcadeScene extends Phaser.Scene {
         const capaObj2 = map.createLayer('obj2', tilesets, 0, 0);
         const capaLamps = map.createLayer('lamps', tilesets, 0 , 0);
         const capaObj3 = map.createLayer('obj3', tilesets, 0 , 0);
-        capaLamps.setDepth(2); //para que las lamparas se vean por encima de george
-        capaObj3.setDepth(2);
+        capaLamps.setDepth(3); //para que las lamparas se vean por encima de george
+        capaObj3.setDepth(3);
 
         // Colisiones
         capaParets?.setCollisionByProperty({ Collides: true });
@@ -141,8 +148,14 @@ export class ArcadeScene extends Phaser.Scene {
             const cx = obj.x + (obj.width || 0) / 2;
             const cy = obj.y + (obj.height || 0) / 2;
 
-            this.jugador = this.physics.add.sprite(cx, cy, 'george', 0);
-            this.jugador.setDepth(1);
+            this.character = this.character || 'char-1';
+            this.jugador = this.physics.add.sprite(
+                cx, 
+                cy, 
+                this.character, 
+                0
+            );
+            this.jugador.setDepth(2);
 
             this.jugador.body.setSize(16, 12);
             this.jugador.body.setOffset(16, 32);
@@ -191,6 +204,7 @@ export class ArcadeScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        this.etiqueta.setDepth(4);
         // Dirección inicial
         this.direccio = 'avall';
 
@@ -204,13 +218,49 @@ export class ArcadeScene extends Phaser.Scene {
         // Animaciones
         this.crearAnimacions();
 
+        //crea los obj de los otros jugadores
+        this.socketStore.jugadoresIniciales.forEach((jugador) => {
+            this.crearJugadorOtro(jugador);
+        });
+
+        //escucha los movimientos de los demas jugadores
+        this.socketStore.socket.on('jugadorMoviment', this.listenerMovimiento = (datos) => {
+            this.actualizarJugadorOtro(datos);
+        });
+
+        //escucha cuando un jugador abandona la sala
+        this.socketStore.socket.on('jugadorSortit', this.listenerSalida = (id) => {
+            this.eliminarJugadorOtro(id);
+        });
+
         // Controles
         this.cursors = this.input.keyboard.createCursorKeys();
-        this.teclesWASD = this.input.keyboard.addKeys('W,A,S,D');
+        this.teclesWASD = this.input.keyboard.addKeys('W,A,S,D', false);
+
+        this.time.addEvent({
+            delay:100,
+            loop:true,
+            callback: () => {
+                if(!this.jugador) return;
+
+                this.socketStore.enviarMovimiento({
+                    x: this.jugador.x,
+                    y: this.jugador.y,
+                    direccio: this.direccio,
+                    moviendose: this.jugador.body.velocity.x !== 0 ||
+                    this.jugador.body.velocity.y !== 0
+                });
+            }
+        });
 
         // Comunicamos los elementos detectados a Vue
         this.game.events.emit('mapa-carregat', elementsDetectats);
-        crearMaquinas(this, capaObjectes);        
+        crearMaquinas(this, capaObjectes);    
+        
+        this.events.once('shutdown', () => {
+            this.socketStore.socket.off('jugadorMoviment', this.listenerMovimiento);
+            this.socketStore.socket.off('jugadorSortit', this.listenerSalida);
+        });
     }
 
     // Creamos las animaciones de George
@@ -222,21 +272,130 @@ export class ArcadeScene extends Phaser.Scene {
             { clau: 'caminar-dreta', frames: [3, 7, 11, 15] }
         ];
 
-        dirs.forEach((d) => {
-            this.anims.create({
-                key: d.clau,
-                frames: this.anims.generateFrameNumbers('george', {
-                    frames: d.frames
-                }),
-                frameRate: 8,
-                repeat: -1
+        //creem les animacions per cadascun dels 6 spritesheets
+        for (let i = 1; i <= 6; i++) {
+            const character = `char-${i}`;
+
+            dirs.forEach((d) => {
+                this.anims.create({
+                    key: `${character}-${d.clau}`,
+                    frames: this.anims.generateFrameNumbers(character, {
+                        frames: d.frames
+                    }),
+                    frameRate: 8,
+                    repeat: -1
+                });
             });
+        }
+    }
+
+
+    //creamos los sprites de los otros jugadores y su etiqueta
+    crearJugadorOtro(datos){
+        if(this.jugadoresOtros[datos.id]){
+            this.actualizarJugadorOtro(datos);
+            return;
+        }
+
+        const character = datos.character || 'char-1';
+        const sprite = this.add.sprite(
+            datos.x,
+            datos.y,
+            character,
+            0
+        );
+        sprite.setDepth(1);
+
+        const etiqueta = this.add.text(datos.x, datos.y - 28, datos.nombre, {
+            fontSize: '8px',
+            fontFamily: '"Press Start 2P"',
+            color: '#a8a7f3',
+            backgroundColor: '#1e223b',
+            padding: { x: 6, y: 5 }
+        }).setOrigin(0.5);
+
+        etiqueta.setDepth(4);
+
+        this.jugadoresOtros[datos.id] = {
+            sprite,
+            etiqueta
+        };
+
+        this.actualizarJugadorOtro(datos);
+    }
+
+    //actualizamos el sprite del otro jugador
+    actualizarJugadorOtro(datos){
+        let jugador = this.jugadoresOtros[datos.id];
+
+        if(!jugador){
+            this.crearJugadorOtro(datos);
+            return;
+        }
+
+        //Actualizar la posición de forma suave
+        this.tweens.killTweensOf(jugador.sprite);
+
+        this.tweens.add({
+            targets: jugador.sprite,
+            x: datos.x,
+            y: datos.y,
+            duration: 100,
+            ease: 'Linear'
         });
+
+        jugador.etiqueta.setPosition(datos.x, datos.y - 28);
+
+        const character = datos.character || 'char-1';
+
+        if (datos.moviendose) {
+            jugador.sprite.anims.play(
+                `${character}-caminar-${datos.direccio}`,
+                true
+            );
+        } else {
+            jugador.sprite.anims.stop();
+            jugador.sprite.setFrame(this.frameQuiets[datos.direccio]);
+        }
+    }
+
+    //eliminar el sprite cuando abandonan la sala
+    eliminarJugadorOtro(id){
+        const jugador = this.jugadoresOtros[id];
+
+        if(!jugador) return;
+
+        jugador.sprite.destroy();
+        jugador.etiqueta.destroy();
+
+        delete this.jugadoresOtros[id];
     }
 
     // Movimiento del jugador
     update() {
         if (!this.jugador) return;
+
+        //comprovacio per veure si estem escribint en un camp de text per a que funcionen les tecles wasd
+        const elementoActivo = document.activeElement;
+        const escribiendo =
+            elementoActivo.tagName === 'INPUT' ||
+            elementoActivo.tagName === 'TEXTAREA' ||
+            elementoActivo.isContentEditable; 
+
+        //PARA L'Animacio si detecta que l'usuari esta escribint en un camp e text
+        if (escribiendo) {
+            this.jugador.setVelocity(0, 0);
+            this.jugador.anims.stop();
+            return;
+        }
+
+        //para que la etiqueta siga al jugador tb de forma suave
+        Object.values(this.jugadoresOtros).forEach((jugador) => {
+            jugador.etiqueta.setPosition(
+                jugador.sprite.x,
+                jugador.sprite.y - 28
+            );
+        });
 
         // si hay un popup abierto, George se queda quieto
         if (this.registry.get('bloqueado')) {
@@ -266,7 +425,10 @@ export class ArcadeScene extends Phaser.Scene {
                 this.direccio = vy < 0 ? 'amunt' : 'avall';
             }
 
-            this.jugador.anims.play(`caminar-${this.direccio}`, true);
+            this.jugador.anims.play(
+                `${this.character}-caminar-${this.direccio}`,
+                true
+            );
         } else {
             this.jugador.anims.stop();
             this.jugador.setFrame(this.frameQuiets[this.direccio]);
