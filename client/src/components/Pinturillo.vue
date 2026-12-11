@@ -357,6 +357,7 @@ canvas {
 .mensajes {
     flex: 1;
     height: 300px;
+    overflow-wrap: anywhere;    
     overflow-y: auto;
     font-size: 0.85em;
 }
