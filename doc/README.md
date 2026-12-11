@@ -1,22 +1,121 @@
-# Documentació
-Llistat d'alguns dels punts que han de quedar explicats en aquesta carpeta. Poden ser tots en aquest fitxer o en diversos fitxers enllaçats.
+# Documentació d'Arcadia
 
-És obligatori modificar aquest document!!
+## Objectius
 
-## Documentació bàsica MÍNIMA
- * Objectius
- * Arquitectura bàsica
-   * Tecnologies utilitzades
-   * Interrelació entre els diversos components
- * Com crees l'entorn de desenvolupament
- * Com desplegues l'aplicació a producció
- * Llistat d'endpoints de l'API de backend (també podeu documentar-ho amb swagger)
-    * Rutes
-   * Exemples de JSON de peticó
-   * Exemples de JSON de resposta i els seus codis d'estat 200? 404?
- * Aplicació Android
- * Altres elements importants.
- * ...
+Arcadia és un espai social virtual 2D inspirat en les sales recreatives. L'objectiu és que la gent es trobi en un mapa, parli i jugui en temps real:
+
+- Entrar amb un nom i un avatar, i crear una sala o unir-s'hi (pública o amb contrasenya).
+- Moure's pel mapa i veure els altres jugadors en temps real.
+- Parlar pel xat de text de la sala i, a la zona del Bar, per veu.
+- Jugar a les màquines recreatives (3 en ratlla i Pinturillo amb impostor).
+- Guardar les victòries i derrotes de cada jugador.
+
+---
+
+## Arquitectura
+
+### Tecnologies
+
+| Part | Tecnologia | Carpeta |
+|---|---|---|
+| Interfície | Vue 3, Pinia, Vue Router, PrimeVue | `client/` |
+| Mapa i avatars | Phaser 4 + Tiled | `client/src/phaser/` |
+| Servidor | Node.js 22, Express, Socket.IO | `backend/` |
+| Base de dades | SQLite (`node:sqlite`) | `backend/db.js` |
+| Veu | WebRTC (STUN i TURN amb coturn) | `client/src/stores/llamadaStore.js` |
+| Desplegament | Docker Compose, Nginx, Certbot | arrel del projecte |
+
+### Com es relacionen els components
+
+```text
+Navegadors ── HTTPS ──> Nginx del servidor
+                          ├─ /            ──> contenidor client (Nginx + build de Vue)
+                          └─ /socket.io/  ──> contenidor backend (Node + Socket.IO) ──> SQLite
+
+Navegador A <──── veu (WebRTC, directe) ────> Navegador B
+Navegador A <──── contenidor turn (només si la connexió directa falla) ────> Navegador B
+```
+
+- Els clients no parlen entre ells per Socket.IO: tot passa pel servidor, que fa d'**àrbitre**.
+- La veu és l'excepció: va directa entre navegadors i el servidor només fa la senyalització.
+- Els usuaris, les sales, les partides i el registre són a la memòria del servidor. Les victòries i derrotes són a SQLite.
+
+### Comunicació entre Vue i Phaser
+
+| Direcció | Mecanisme | Per a què |
+|---|---|---|
+| Phaser → Vue | `game.events` `canvi-zona` | Saber en quina zona és el jugador (el Bar activa la veu) |
+| Phaser → Vue | `game.events` `canvi-maquina` (`{ id, joc }` o `null`) | Mostrar l'avís per jugar amb la tecla E |
+| Vue → Phaser | `registry` `bloqueado` | Aturar el moviment mentre hi ha un joc obert |
+| Vue → Phaser | propietats de l'escena (`username`, `character`, `socketStore`) | Dades inicials del jugador |
+| Phaser ↔ Pinia | `socketStore` | Enviar la pròpia posició i rebre la dels altres |
+
+`PhaserCanvas.vue` crea el joc a `onMounted` i el destrueix a `onUnmounted`.
+
+### Per què Vue Router
+
+Fem servir Vue Router en lloc de `v-if` perquè cada vista té la seva URL, el botó d'enrere del navegador funciona i podem protegir rutes: no es pot entrar a `/room` sense ser dins d'una sala.
+
+---
+
+## Entorn de desenvolupament
+
+Només cal Git i Docker.
+
+```bash
+git clone https://github.com/inspedralbes/tr1-daw-equip3.git
+cd tr1-daw-equip3
+git switch dev
+docker compose -f docker-compose.dev.yaml up
+```
+
+- Client: http://localhost:5173 (s'actualitza sol en guardar).
+- Backend: port 3000 (es reinicia sol amb `node --watch`).
+- En local la veu fa servir només STUN: no cal el servidor TURN.
+
+Treballem amb GitFlow: una branca per funcionalitat, pull request a `dev` revisada per un company, i pull request de `dev` a `main` per publicar.
+
+---
+
+## Desplegament a producció
+
+URL: https://arcadia.daw.inspedralbes.cat
+
+El servidor és un VPS amb Docker, un Nginx que fa de proxy invers amb HTTPS (Certbot) i el codi a `/opt/arcadia`, a la branca `main`.
+
+1. Només la primera vegada, crear el fitxer `.env` a partir de `.env.example` (no es puja mai al repositori):
+
+   | Variable | Descripció |
+   |---|---|
+   | `FRONT_PORT`, `BACK_PORT` | Ports del client i del backend, només a `127.0.0.1` |
+   | `TURN_IP` | IP pública del servidor |
+   | `TURN_URL` | `turn:domini:3478` |
+   | `TURN_USER`, `TURN_PASS` | Credencials del servidor TURN |
+
+2. Publicar:
+
+   ```bash
+   cd /opt/arcadia
+   git pull
+   docker compose up -d --build
+   docker compose ps
+   ```
+
+3. Per tornar enrere: `git checkout <commit anterior>` i `docker compose up -d --build`.
+
+No s'ha de fer servir mai `docker compose down -v`, perquè esborra el volum de la base de dades.
+
+### Seguretat
+
+- El client i el backend només escolten a `127.0.0.1`; des de fora només s'hi arriba pel Nginx.
+- El TURN és l'únic servei amb ports públics i té prohibit retransmetre cap a adreces de xarxes privades.
+- El tallafocs (`ufw`) i `fail2ban` estan actius, i per SSH només s'entra amb clau.
+
+---
+
+## API HTTP i aplicació Android
+
+El backend no té rutes HTTP pròpies: tota la comunicació és per Socket.IO (vegeu el protocol). No hi ha aplicació Android.
 
 ---
 
@@ -78,7 +177,7 @@ Tipus de `mensaje`:
 | `sistema` | "¡Ya hay dos jugadores!" | — |
 | `espera` | "Anna está esperando a otro jugador..." | `maquina`, `juego`, `jugador` (per al botó Unir-se) |
 
-El **Pinturillo** (esdeveniments `pinturillo:unirse`, `pinturillo:empezar`, `pinturillo:listo`, `pinturillo:trazo`, `pinturillo:pedirLienzo`, `pinturillo:votar` i `pinturillo:intento`) el documenten els seus autors.
+El Pinturillo té el seu propi apartat més avall.
 
 ### Exemples de dades
 
@@ -139,6 +238,55 @@ El tauler es numera així:
 ```
 
 Les partides i el registre es guarden a la memòria del servidor: si el servidor es reinicia, s'esborren. Les victòries i derrotes es guarden a SQLite (`backend/data`) i no es perden.
+
+---
+
+## Pinturillo amb impostor
+
+De 2 a 7 jugadors. Es dibuixa una paraula entre tots i un jugador, l'impostor, no la sap. El servidor envia a cadascú només el que pot veure: l'impostor no rep la paraula i ningú sap qui és l'impostor fins al final.
+
+### Regles
+
+- **De 3 a 7 jugadors:** cada torn de dibuix dura 20 s (amb 5 o menys, cadascú dibuixa dues vegades). Després es vota (45 s). Si l'impostor no és descobert, guanya 2 punts. Si el descobreixen, té un intent (20 s) per encertar la paraula: si l'encerta guanya 1 punt i, si no, el grup guanya 1 punt cadascú.
+- **2 jugadors:** un dibuixa i l'altre endevina (60 s). Només puntua, i només compta a les estadístiques, qui endevina.
+
+### Client → servidor
+
+| Esdeveniment | Dades | Què fa | Condicions |
+|---|---|---|---|
+| `pinturillo:unirse` | cap | S'apunta a la partida | Partida no començada i menys de 7 jugadors |
+| `pinturillo:empezar` | cap | Comença la partida | Estar apuntat i mínim 2 jugadors |
+| `pinturillo:trazo` | `{ tipo, x, y, color, grosor }` | Dibuixa. `tipo` és `inicio` o `linea` | Ser qui té el torn de dibuix |
+| `pinturillo:listo` | cap | Acaba el torn abans d'hora | Ser qui dibuixa, amb 3 jugadors o més |
+| `pinturillo:pedirLienzo` | cap | Demana tot el que ja està dibuixat | Estar a la màquina |
+| `pinturillo:votar` | id d'un jugador o `"nadie"` | Vota qui és l'impostor | Un vot per jugador, no a un mateix |
+| `pinturillo:intento` | text (màxim 100) | Xat del joc i intent d'endevinar | Estar a la màquina |
+
+### Servidor → client
+
+| Esdeveniment | Qui el rep | Dades |
+|---|---|---|
+| `partida` | Cadascú de la màquina, per separat | `{ tipo: "pinturillo", estado, jugadores, dibujante, tiempo, tema, palabra, juego, dos, soyImpostor, impostor, miVoto, mensajes, resultado }` |
+| `pinturillo:trazo` | La resta de la màquina | El traç dibuixat |
+| `pinturillo:lienzo` | La màquina o qui ho demana | Llista de traços |
+| `pinturillo:aviso` | Qui ha escrit | Text, per exemple "No puedes decir la palabra" |
+
+`estado` pot ser `esperando`, `dibujando`, `votando`, `adivinando` o `final`.
+
+---
+
+## Xat de veu als minijocs
+
+Els jugadors d'una mateixa partida (els dos del 3 en ratlla o els apuntats al Pinturillo) parlen per veu amb WebRTC. Entren a la room `voz:` + clau de la màquina en asseure's o apuntar-se.
+
+| Esdeveniment | Direcció | Dades | Què fa |
+|---|---|---|---|
+| `voz:usuarios` | servidor → room de veu | `[{ id, nombre }]` | Qui és a la veu de la partida |
+| `voz:configuracion` | client → servidor | callback | Respon `{ iceServers }` (STUN i TURN) |
+| `voz:senal` | client → servidor | `{ destino, senal }` | Envia una offer o una answer |
+| `voz:senal` | servidor → client | `{ origen, senal }` | La reenvia, només si tots dos són a la mateixa room de veu |
+
+De cada parella només truca un (el que té l'id de socket més petit), així no es truquen alhora.
 
 ---
 

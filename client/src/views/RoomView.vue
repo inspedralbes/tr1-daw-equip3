@@ -153,9 +153,6 @@ function salirChat() {
 }
 
 onMounted(() => {
-    console.log('Mi socket ID:', socketStore.socketId);
-    console.log('Mi sala:', socketStore.sala);
-    console.log('Usuarios:', socketStore.users);
 
     window.addEventListener('keydown', tecla);
     socketStore.pedirUsuarios(); //para saber en que sala estoy
