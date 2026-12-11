@@ -1197,8 +1197,10 @@ function terminarDos(maquinaKey, partida, acertado) {
 
     partida.estado = 'final';
     partida.dibujante = null;
+    const adivina = buscarJugador(partida, partida.impostor);
+    
     if (acertado) {
-        partida.jugadores.forEach((j) => { j.puntos += 1; });
+        adivina.puntos += 1;
         partida.resultado = '¡' + partida.nombreImpostor + ' lo ha acertado! La palabra era "' + partida.palabra + '".';
     } else {
         partida.resultado = '¡Se ha acabado el tiempo! La palabra era "' + partida.palabra + '".';
@@ -1207,9 +1209,9 @@ function terminarDos(maquinaKey, partida, acertado) {
 
     const sala = maquinaKey.split('/')[0];
     if (acertado) {
-        terminarPartida(sala, 'pinturillo', partida.jugadores, [], false);
+        terminarPartida(sala, 'pinturillo', [adivina], [], false);
     } else {
-        terminarPartida(sala, 'pinturillo', [], partida.jugadores, false);
+        terminarPartida(sala, 'pinturillo', [], [adivina], false);
     }
 
     sendPinturillo(maquinaKey);
