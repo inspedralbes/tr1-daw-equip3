@@ -160,7 +160,6 @@ function enviarJoinSala(salaId, password = '') {
 
     router.push('/room')
 
-    console.log('Unit correctament a la sala:', res.salaId)
   })
 }
 

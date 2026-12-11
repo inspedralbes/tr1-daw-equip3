@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 export const useUserStore = defineStore('user', () => {
 
-  const username = ref('Pepe') //temporal de prova
+  const username = ref('') //temporal de prova
   const character = ref(null)
   const characterColor = ref('#8B7CF6')
 

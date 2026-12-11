@@ -28,7 +28,6 @@ export const useSocketStore = defineStore('socket', () => {
     });
 
     socket.on('users', (list) => {
-        console.log('Usuarios conectados:', list);
         users.value = list;
 
         // buscar mi usuario en la lista para saber en qué sala estoy
