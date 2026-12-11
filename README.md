@@ -13,13 +13,15 @@
 
 ## 🕹️ Descripció del projecte
 
-**Arcadia** és una plataforma social virtual inspirada en les sales recreatives arcade, on els usuaris poden explorar un món pixelat, interactuar amb altres persones i compartir experiències a través del joc.
+**Arcadia** és una plataforma social virtual inspirada en les sales recreatives arcade, on els usuaris poden explorar un món virtual en 2D, interactuar amb altres jugadors i participar en diferents activitats.
 
-Cada usuari disposa d'un character que pot moure lliurement pel mapa en temps real, explorar diferents zones i trobar-se amb altres jugadors. La interacció entre usuaris permet iniciar converses, compartir comunicació audiovisual i participar en activitats conjuntes.
+Cada usuari disposa d'un avatar que pot moure lliurement pel mapa en temps real, explorar diferents zones i trobar-se amb altres jugadors.
 
-El món virtual compta amb diferents espais i elements interactius, com ara màquines recreatives i zones socials, que permeten accedir a minijocs i experiències compartides.
+La plataforma incorpora un sistema de xat de text per facilitar la comunicació entre usuaris i un xat de veu a la zona del Bar, que permet mantenir converses amb altres persones dins d'aquest espai.
 
-L'objectiu d'Arcadia és crear un espai digital dinàmic, immersiu i social, on jugar i conèixer gent es converteixin en una mateixa experiència.
+A més, el món virtual disposa de màquines recreatives interactives des de les quals els usuaris poden accedir a diferents minijocs, com ara el tres en ratlla.
+
+L'objectiu d'Arcadia és oferir un espai virtual social i interactiu que combini l'experiència de les sales recreatives tradicionals amb la comunicació i el joc en línia.
 
 ---
 
@@ -47,11 +49,15 @@ El disseny i la planificació visual de la plataforma es poden consultar al prot
 
 ## 📌 Estat del projecte
 
-**En desenvolupament.**
+**En desenvolupament**
 
-Actualment, el projecte es troba en fase de planificació i disseny. S'estan definint les funcionalitats principals, l'estructura del món virtual, les interaccions entre usuaris i el disseny de la interfície.
+El projecte es troba en una fase avançada de desenvolupament, amb les funcionalitats principals de la plataforma implementades.
 
-Les següents fases consistiran en el desenvolupament de la plataforma, la implementació de la comunicació en temps real, les interaccions del mapa i els minijocs, així com les proves i el desplegament final.
+Actualment, Arcadia disposa d'un món virtual en 2D amb moviment d'avatars en temps real, diferents sales i zones d'interacció, un sistema de xat de text i un xat de veu a la zona del Bar.
+
+També s'han implementat màquines recreatives que permeten accedir a minijocs, així com la comunicació en temps real entre els usuaris mitjançant Socket.IO.
+
+Les tasques actuals se centren en acabar d'ajustar les funcionalitats existents, millorar l'experiència d'usuari, corregir errors i realitzar proves per garantir el correcte funcionament de la plataforma.
 
 ---
 
