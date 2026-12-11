@@ -158,6 +158,7 @@ onMounted(() => {
     console.log('Usuarios:', socketStore.users);
 
     window.addEventListener('keydown', tecla);
+
     socketStore.pedirUsuarios(); //para saber en que sala estoy
     socketStore.pedirEstadisticas(); // victòries i derrotes (BD)
     socketStore.pedirRegistro(); // partides jugades en aquesta sala
@@ -339,7 +340,7 @@ watch(estaEnPartida, (jugando) => {
 
                         <!-- INPUT Y BOTÓN -->
                         <div class="chatInput">
-                            <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" @keydown.esc.prevent="salirChat" /> <!-- con el esc salimos del focus del input -->
+                            <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" @keydown.esc.prevent="salirChat" @keydown.space.stop /> <!-- con el esc salimos del focus del input y con el stop evitamos que phaser capture la tecla-->
                             <Button icon="pi pi-send" @click="sendMsg" />
                         </div>
                     </div>
