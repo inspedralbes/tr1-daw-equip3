@@ -225,7 +225,7 @@ export class ArcadeScene extends Phaser.Scene {
 
         //escucha cuando llega una nueva lista de jugadores iniciales
         this.socketStore.socket.on('jugadoresIniciales', this.listenerJugadoresIniciales = (jugadores) => {
-
+             if (!this.add) return; //evita que una escena destruida intente crear sprites
             //eliminamos los sprites de la sala anterior
             Object.keys(this.jugadoresOtros).forEach((id) => {
                 this.eliminarJugadorOtro(id);
@@ -239,6 +239,7 @@ export class ArcadeScene extends Phaser.Scene {
 
         //escucha los movimientos de los demas jugadores
         this.socketStore.socket.on('jugadorMoviment', this.listenerMovimiento = (datos) => {
+            if (!this.add) return;
             this.actualizarJugadorOtro(datos);
         });
 
@@ -271,11 +272,14 @@ export class ArcadeScene extends Phaser.Scene {
         this.game.events.emit('mapa-carregat', elementsDetectats);
         crearMaquinas(this, capaObjectes);    
         
-        this.events.once('shutdown', () => {
+        const limpiarListeners = () => {
             this.socketStore.socket.off('jugadorMoviment', this.listenerMovimiento);
             this.socketStore.socket.off('jugadorSortit', this.listenerSalida);
             this.socketStore.socket.off('jugadoresIniciales', this.listenerJugadoresIniciales);
-        });
+        };
+
+        this.events.once('shutdown', limpiarListeners);//limpiamos los listeners
+        this.events.once('destroy', limpiarListeners);
     }
 
     // Creamos las animaciones de George
