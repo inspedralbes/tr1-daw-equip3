@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { socket } from '../socket'; // la misma conexión de siempre
+import { useSocketStore } from './socketStore';
 
 // Chat de voz del Bar con WebRTC: el audio va directo entre navegadores,
 // el servidor solo reenvía los mensajes de 'senyal' (offer y answer)
@@ -16,7 +17,81 @@ export const useLlamadaStore = defineStore('llamada', () => {
 
     // servidores STUN/TURN: nos los da el servidor al entrar al Bar
     let configuracion = {};
+    let configuracionVoz = {};
 
+    // Chat de voz de las máquinas de Arcadia
+    const socketStore = useSocketStore();
+
+    const vozActiva = ref(false);
+    const vozMuteada = ref(false);
+    const vozSinMicro = ref(false);
+
+    let microfonoVoz = null;
+
+    const conexionesVoz = {};
+    const audiosVoz = {};
+    let vozPreparada = false;
+    let senalesPendientes = [];
+
+    function esIniciador(id) {
+        return socket.id < id;
+    }
+    // guarda los servidores en configuracion
+    function obtenerConfiguracionVoz() {
+        return new Promise((resolve, reject) => {
+            socket.emit('voz:configuracion', (respuesta) => {
+                if (!respuesta || !respuesta.iceServers) {
+                    reject(new Error('No se ha recibido la configuración ICE'));
+                    return;
+                }
+
+                configuracionVoz = {
+                    iceServers: respuesta.iceServers
+                };
+
+                resolve();
+            });
+        });
+    }
+
+    // para chats de voz en minijuegos
+    function crearConexionVoz(id) {
+        const conexion = new RTCPeerConnection(configuracionVoz);
+        if(microfonoVoz){
+            microfonoVoz.getTracks().forEach((pista) => {
+                conexion.addTrack(pista,microfonoVoz);
+            });
+        }else {
+            conexion.addTransceiver('audio', { direction: 'recvonly'}); // si no tenemos micro la conexion configura solo el audio
+        }
+
+        //cuando recibimos el audio de otro jugador
+        conexion.ontrack = (e) => {
+            const audio = new Audio();
+            audio.srcObject = e.streams[0];
+            audiosVoz[id] = audio;
+            audio.play();
+        };
+
+        conexionesVoz[id] = conexion;
+
+        return conexion;
+    }
+
+    async function llamarVoz(id){
+        const conexion = crearConexionVoz(id);
+
+        const oferta = await conexion.createOffer();
+        await conexion.setLocalDescription(oferta);
+
+        await esperarCandidatos(conexion);
+        socket.emit('voz:senal', {
+            destino: id,
+            senal: conexion.localDescription
+        });
+    }
+
+    //para chat de vooz en el bar
     function crearConexion(id) {
         const conexion = new RTCPeerConnection(configuracion);
 
@@ -75,6 +150,176 @@ export const useLlamadaStore = defineStore('llamada', () => {
         }
     });
 
+    async function procesarSenalVoz(origen, senal) {
+        if (!vozActiva.value) return;
+
+        // Si recibimos una oferta
+        if (senal.type === 'offer') {
+            const conexion = crearConexionVoz(origen);
+
+            await conexion.setRemoteDescription(senal);
+
+            if (!vozActiva.value) {
+                colgarVoz(origen);
+                return;
+            }
+
+            const respuesta = await conexion.createAnswer();
+            await conexion.setLocalDescription(respuesta);
+            await esperarCandidatos(conexion);
+
+            if (!vozActiva.value) {
+                colgarVoz(origen);
+                return;
+            }
+
+            socket.emit('voz:senal', {
+                destino: origen,
+                senal: conexion.localDescription
+            });
+        }
+
+        // Si recibimos una respuesta a nuestra oferta
+        if (senal.type === 'answer' && conexionesVoz[origen]) {
+            await conexionesVoz[origen].setRemoteDescription(senal);
+        }
+    }
+
+    socket.on('voz:senal', ({ origen, senal }) => {
+        if (!vozActiva.value) return;
+
+        if (!vozPreparada) {
+            senalesPendientes.push({ origen, senal });
+            return;
+        }
+
+        procesarSenalVoz(origen, senal);
+    });
+
+    //cuando alguien sale del chat de voz
+    function colgarVoz(id) {
+        conexionesVoz[id]?.close();
+
+        if (audiosVoz[id]) {
+            audiosVoz[id].srcObject = null;
+        }
+
+        delete conexionesVoz[id];
+        delete audiosVoz[id];
+    }
+ 
+    function actualizarParticipantes() {
+        const usuarios = socketStore.usuariosVoz;
+
+        // Cerrar conexiones con jugadores que ya no están
+        Object.keys(conexionesVoz).forEach((id) => {
+            const sigueDentro = usuarios.some((usuario) => usuario.id === id);
+
+            if (!sigueDentro) {
+                colgarVoz(id);
+            }
+        });
+
+        // Preparar conexiones con los nuevos jugadores
+        usuarios.forEach((usuario) => {
+            if (usuario.id === socket.id) return;
+            if (conexionesVoz[usuario.id]) return;
+
+            if (esIniciador(usuario.id)) {
+                llamarVoz(usuario.id);
+            }
+        });
+    }
+
+    watch(
+        () => socketStore.usuariosVoz, //vigilamos usuariosvoz
+        () => {
+            if (vozActiva.value) { //cuando hay un cambio en la lista se ejecuta la funcion actualizarParticipantes si estamos dentro 
+                actualizarParticipantes();
+            }
+        }
+    );
+
+    async function entrarVoz() {
+        vozActiva.value = true;
+        vozMuteada.value = false;
+
+        try {
+            await obtenerConfiguracionVoz();
+        } catch (error) {
+            console.error('Error al obtener los servidores STUN/TURN:', error);
+            vozActiva.value = false;
+            alert('No se ha podido conectar al chat de voz. Inténtalo de nuevo.');
+            return;
+        }
+
+        if (!vozActiva.value) return;
+
+        try {
+            microfonoVoz = await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+            vozSinMicro.value = false;
+        } catch {
+            microfonoVoz = null;
+            vozSinMicro.value = true;
+        }
+
+        // Comprobar que seguimos dentro después de pedir permiso
+        if (!vozActiva.value) {
+            microfonoVoz?.getTracks().forEach((pista) => pista.stop());
+            microfonoVoz = null;
+            vozPreparada = false;
+            senalesPendientes = [];
+            return;
+        }
+
+        vozPreparada = true;
+
+        // Procesar las señales que habían llegado mientras esperábamos el micrófono
+        for (const senal of senalesPendientes) {
+            await procesarSenalVoz(senal.origen, senal.senal);
+        }
+        senalesPendientes = [];
+        actualizarParticipantes();
+    }
+
+    function silenciarVoz() {//por si queremos mutearnos
+        if (!microfonoVoz) return;
+
+        vozMuteada.value = !vozMuteada.value;
+
+        microfonoVoz.getAudioTracks().forEach((pista) => {
+            pista.enabled = !vozMuteada.value;// permite mutear sin cortar la conexion webrtc
+        });
+    }
+
+
+    function salirVoz() {
+        if (!vozActiva.value) return;
+
+        vozActiva.value = false;
+        vozPreparada = false;
+        senalesPendientes = [];
+
+        // Cerrar todas las conexiones WebRTC
+        Object.keys(conexionesVoz).forEach((id) => {
+            colgarVoz(id);
+        });
+
+        // Apagar el micrófono
+        microfonoVoz?.getTracks().forEach((pista) => {
+            pista.stop();
+        });
+
+        microfonoVoz = null;
+
+        vozMuteada.value = false;
+        vozSinMicro.value = false;
+    }
+
+
     // alguien se ha ido del Bar: cuelgo con él
     socket.on('salirBar', (id) => colgar(id));
 
@@ -127,5 +372,5 @@ export const useLlamadaStore = defineStore('llamada', () => {
         microfono.getAudioTracks().forEach((pista) => { pista.enabled = !muteado.value; });
     }
 
-    return { enLlamada, muteado, sinMicro, participantes, entrarBar, salirBar, silenciar };
+    return { enLlamada, muteado, sinMicro, participantes, entrarBar, salirBar, silenciar, vozActiva, vozMuteada, vozSinMicro, entrarVoz, salirVoz, silenciarVoz };
 });

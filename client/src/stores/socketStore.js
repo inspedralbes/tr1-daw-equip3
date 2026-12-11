@@ -8,6 +8,7 @@ export const useSocketStore = defineStore('socket', () => {
     const datosSala=ref(null);
     const mensajes = ref([]);
     const jugadoresIniciales = ref([]);
+    const usuariosVoz = ref([]);
 
     const partida = ref(null);
     const maquina = ref(null);
@@ -70,6 +71,10 @@ export const useSocketStore = defineStore('socket', () => {
     //guarda jugadores iniciales con los que estaban ya en la sala
     socket.on('jugadoresIniciales', (jugadores) => {
         jugadoresIniciales.value = jugadores;
+    });
+
+    socket.on('voz:usuarios', (usuarios) => {
+        usuariosVoz.value = usuarios;
     });
 
     socket.on('datosSala', (datos) =>{
@@ -165,5 +170,5 @@ export const useSocketStore = defineStore('socket', () => {
         socket.emit('pinturillo:intento', texto);
     }
 
-    return { estadisticas, registro, pedirEstadisticas, pedirRegistro, socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, enviarMovimiento, unirsePinturillo, emitirTrazo, enviarIntentoPinturillo, empezarPinturillo, terminarTurnoPinturillo, votarPinturillo, pedirLienzo, unirsePartida };
+    return { estadisticas, registro, pedirEstadisticas, pedirRegistro, socket, socketId, users, sala, datosSala, mensajes, partida, maquina, join, joinSala, pedirUsuarios, enviarMensaje, entrarMaquina, salirMaquina, sentarse, jugar, reiniciar, jugadoresIniciales, usuariosVoz, enviarMovimiento, unirsePinturillo, emitirTrazo, enviarIntentoPinturillo, empezarPinturillo, terminarTurnoPinturillo, votarPinturillo, pedirLienzo, unirsePartida };
 });

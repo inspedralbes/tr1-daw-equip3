@@ -11,8 +11,8 @@ import TresEnRaya from '../components/TresEnRaya.vue'
 import Pinturillo from '../components/Pinturillo.vue'
 import MenuJuegos from '../components/MenuJuegos.vue'
 import { useSocketStore } from '../stores/socketStore'
-import Notificacion from '../components/Notificacion.vue'
 import { useLlamadaStore } from '../stores/llamadaStore'
+import Notificacion from '../components/Notificacion.vue'
 
 const visible = ref(false);
 
@@ -27,6 +27,31 @@ watch(() => zonaActiva.value?.nom === 'Bar', (enBar) => {
     if (enBar) llamada.entrarBar();
     else llamada.salirBar();
 });
+const llamadaStore = useLlamadaStore();
+
+const pestanyaActiva = ref('chat');
+
+const usuariosVoz = computed(() => socketStore.usuariosVoz);
+const vozActiva = computed(() => llamadaStore.vozActiva);
+const vozMuteada = computed(() => llamadaStore.vozMuteada);
+const vozSinMicro = computed(() => llamadaStore.vozSinMicro);
+
+const estaEnPartida = computed(() => {
+    const partida = socketStore.partida;
+    if(!socketStore.maquina || !partida) return false;
+
+    if(partida.tipo === 'tresraya'){
+        return partida.X?.id === socketStore.socketId ||
+        partida.O?.id === socketStore.socketId;
+    }
+
+    if(partida.tipo === 'pinturillo') {
+        return partida.jugadores?.some(
+            jugador => jugador.id === socketStore.socketId
+        ) ?? false
+    }
+    return false;
+});
 
 const esPrivada = computed(() => {
     return socketStore.datosSala?.isPrivate;
@@ -36,6 +61,9 @@ const maquinaCerca = ref(null); // la máquina que tengo cerca (o null)
 const menuMaquina = ref(null); // número de la máquina con el menú abierto (o null)
 const capacidadSala = 20;
 const message = ref('');
+// noms dels minijocs per al registre
+const nombresJuegos = { tresraya: '3 en raya', pinturillo: 'Pinturillo impostor' };
+
 const usersConnected = computed(() => {
     const usuarios = socketStore.users.filter(user => user.sala === socketStore.sala);
 
@@ -80,20 +108,6 @@ function unirseDesdeChat(msg) {
     socketStore.unirsePartida(msg.maquina, msg.juego)
 }
 
-onMounted(() => {
-    console.log('Mi socket ID:', socketStore.socketId);
-    console.log('Mi sala:', socketStore.sala);
-    console.log('Usuarios:', socketStore.users);
-
-    window.addEventListener('keydown', tecla);
-    socketStore.pedirUsuarios(); //para saber en que sala estoy
-    socketStore.pedirEstadisticas(); // victòries i derrotes (BD)
-    socketStore.pedirRegistro(); // partides jugades en aquesta sala
-});
-
-// noms dels minijocs per al registre
-const nombresJuegos = { tresraya: '3 en raya', pinturillo: 'Pinturillo impostor' };
-
 // text d'una partida del registre
 function textoPartida(p) {
     const juego = nombresJuegos[p.minijuego] || p.minijuego;
@@ -106,11 +120,6 @@ function textoPartida(p) {
 function horaPartida(p) {
     return new Date(p.hora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
-
-onUnmounted(() => {
-    window.removeEventListener('keydown', tecla)
-    llamada.salirBar() // si salgo de la sala, cuelgo
-})
 
 function abandonarSala() {
     socketStore.socket.emit('abandonarSala');
@@ -142,6 +151,28 @@ function salirChat() {
         elementoActivo.blur();
     }
 }
+
+onMounted(() => {
+    console.log('Mi socket ID:', socketStore.socketId);
+    console.log('Mi sala:', socketStore.sala);
+    console.log('Usuarios:', socketStore.users);
+
+    window.addEventListener('keydown', tecla);
+    socketStore.pedirUsuarios(); //para saber en que sala estoy
+    socketStore.pedirEstadisticas(); // victòries i derrotes (BD)
+    socketStore.pedirRegistro(); // partides jugades en aquesta sala
+});
+
+onUnmounted(() => window.removeEventListener('keydown', tecla));
+
+watch(estaEnPartida, (jugando) => {
+    if (jugando) {
+        llamadaStore.entrarVoz();
+    } else {
+        llamadaStore.salirVoz();
+        pestanyaActiva.value = 'chat';
+    }
+}, { immediate: true }); //mira el estado al cargar el componente 
 
 </script>
 
@@ -268,33 +299,83 @@ function salirChat() {
                 <Pinturillo v-else-if="socketStore.maquina && socketStore.partida?.tipo === 'pinturillo'" @cerrar="socketStore.salirMaquina()" />
 
                 <section class="chat-container">
-                    <h2>Chat</h2>
+                    <div class="chat-tabs">
+                        <button
+                            :class="{ activa: pestanyaActiva === 'chat' }"
+                            @click="pestanyaActiva = 'chat'"
+                        >
+                            Chat
+                        </button>
 
-                    <!-- MENSAJES -->
-                    <div class="chatMsg">
-                        <template v-for="(msg, index) in socketStore.mensajes" :key="index">
-                             <!-- Notificaciones -->
-                            <div v-if="msg.tipo" class="aviso-chat">
-                                <Notificacion :texto="msg.texto" :tipo="msg.tipo" />
-                                <Button v-if="puedeUnirse(msg)" label="Unirse" size="small" class="btn-unirse" @click="unirseDesdeChat(msg)" />
-                            </div>
-
-                            <!-- Mensajes normales -->
-                            <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
-                                <span v-if="msg.nombre !== userStore.username" class="userMsg">
-                                    {{ msg.nombre }}
-                                </span>
-                                <p>{{ msg.texto }}</p>
-                            </div>
-
-                        </template>
+                        <button
+                            v-if="estaEnPartida"
+                            :class="{ activa: pestanyaActiva === 'voz' }"
+                            @click="pestanyaActiva = 'voz'"
+                        >
+                            Voz
+                        </button>
                     </div>
 
-                    <!-- INPUT Y BOTÓN -->
-                    <div class="chatInput">
-                        <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" @keydown.esc.prevent="salirChat" /> <!-- con el esc salimos del focus del input -->
-                        <Button icon="pi pi-send" @click="sendMsg" />
+                    <div v-if="pestanyaActiva === 'chat'" class="chat-content">
+                        <h3>Chat general</h3>
+                        <!-- MENSAJES -->
+                        <div class="chatMsg">
+                            <template v-for="(msg, index) in socketStore.mensajes" :key="index">
+                                <!-- Notificaciones -->
+                                <div v-if="msg.tipo" class="aviso-chat">
+                                    <Notificacion :texto="msg.texto" :tipo="msg.tipo" />
+                                    <Button v-if="puedeUnirse(msg)" label="Unirse" size="small" class="btn-unirse" @click="unirseDesdeChat(msg)" />
+                                </div>
+
+                                <!-- Mensajes normales -->
+                                <div v-else class="message" :class="msg.nombre === userStore.username ? 'myMsg' : 'otherMsg'" >
+                                    <span v-if="msg.nombre !== userStore.username" class="userMsg">
+                                        {{ msg.nombre }}
+                                    </span>
+                                    <p>{{ msg.texto }}</p>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- INPUT Y BOTÓN -->
+                        <div class="chatInput">
+                            <InputText v-model="message" placeholder="Escribe un mensaje..." @keyup.enter="sendMsg" @keydown.esc.prevent="salirChat" /> <!-- con el esc salimos del focus del input -->
+                            <Button icon="pi pi-send" @click="sendMsg" />
+                        </div>
                     </div>
+                    <div v-else-if="pestanyaActiva === 'voz'" class="voice-content">
+                        <h3>Chat de voz</h3>
+                        <p v-if="vozSinMicro" class="voice-warning"> No se ha podido acceder al micrófono. Puedes escuchar, pero no hablar.</p>
+                        <p v-else-if="vozMuteada"> Tienes el micrófono silenciado.</p>
+
+                        <p>Jugadores en la partida</p>
+
+                        <div class="voice-users">
+                            <div class="voice-users">
+                                <div v-for="usuario in usuariosVoz" :key="usuario.id" class="voice-user">
+                                    <div class="user-avatar">
+                                        <i class="pi pi-user"></i>
+                                    </div>
+
+                                    <span>{{ usuario.nombre }}</span>
+
+                                   <button
+                                        v-if="usuario.id === socketStore.socketId"
+                                        class="voice-mute"
+                                        :title="vozMuteada ? 'Activar micrófono' : 'Silenciar micrófono'"
+                                        @click="llamadaStore.silenciarVoz()"
+                                    >
+                                        <i :class="vozMuteada ? 'pi pi-microphone-slash' : 'pi pi-microphone'"></i>
+                                    </button>
+                                </div>
+
+                                <p v-if="usuariosVoz.length === 0">
+                                    No hay participantes conectados.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
                 </section>
             </section>
         </section>
@@ -302,62 +383,4 @@ function salirChat() {
 </template>
 
 <style scoped>
-.panel-voz {
-    display: flex;
-    margin-bottom: 12px;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: white;
-    font-size: 0.85em;
-}
-
-.aviso-chat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-}
-
-.btn-unirse {
-    padding: 2px 12px;
-    font-size: 12px;
-}
-
-.room-stats {
-    margin-left: 10px;
-    font-size: 0.8em;
-    opacity: 0.85;
-}
-
-.registro-partidas {
-    margin-top: 20px;
-}
-
-.registro-partidas ul {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 0;
-    max-height: 200px;
-    overflow-y: auto;
-    font-size: 0.85em;
-}
-
-.registro-partidas li {
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-.registro-hora {
-    opacity: 0.6;
-    margin-right: 6px;
-}
-
-.registro-vacio {
-    font-size: 0.85em;
-    opacity: 0.7;
-}
 </style>

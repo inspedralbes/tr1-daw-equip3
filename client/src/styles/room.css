@@ -394,6 +394,114 @@
     letter-spacing: 3px;
 }
 
+/* PESTAÑAS DEL CHAT */
+.chat-tabs {
+    display: flex;
+    gap: 5px;
+    border-bottom: 2px solid #392078;
+    margin-bottom: 12px;
+}
+
+.chat-tabs button {
+    padding: 9px 18px;
+    background-color: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: #a9a2c5;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.chat-tabs button:hover {
+    color: white;
+    background-color: #30245a;
+}
+
+.chat-tabs button.activa {
+    color: white;
+    border-bottom-color: #a78bfa;
+}
+
+/* CONTENIDO DE LAS PESTAÑAS */
+.chat-content,
+.voice-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+/* PANEL DE VOZ */
+.voice-content h3 {
+    margin: 8px 0;
+    color: white;
+    font-size: 17px;
+}
+
+.voice-content > p {
+    color: #c4b5fd;
+    font-size: 13px;
+    margin: 8px 0 15px;
+}
+
+.voice-users {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.voice-users p {
+    color: #9490aa;
+    font-size: 13px;
+}
+
+/* PARTICIPANTES DEL CHAT DE VOZ */
+.voice-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background-color: #30245a;
+    border: 1px solid #392078;
+    border-radius: 8px;
+    color: white;
+    font-size: 13px;
+}
+
+.voice-user .user-avatar {
+    flex-shrink: 0;
+}
+
+.voice-mute {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background-color: #392078;
+    color: white;
+    cursor: pointer;
+}
+
+.voice-mute:hover {
+    background-color: #5030a0;
+}
+
+/* AVISO DE MICRÓFONO */
+.voice-content .voice-warning {
+    color: #f0c674;
+    font-size: 12px;
+    background-color: #30245a;
+    border: 1px solid #8b6b35;
+    border-radius: 6px;
+    padding: 10px;
+    margin: 8px 0;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1000px) {
     .room-main {
@@ -416,5 +524,65 @@
         min-height: 350px;
         height: auto;
         flex: none;
+    }
+
+    /* Panel de voz y avisos chat*/
+    .panel-voz {
+    display: flex;
+    margin-bottom: 12px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: white;
+    font-size: 0.85em;
+    }
+
+    .aviso-chat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .btn-unirse {
+        padding: 2px 12px;
+        font-size: 12px;
+    }
+
+    .room-stats {
+        margin-left: 10px;
+        font-size: 0.8em;
+        opacity: 0.85;
+    }
+
+    .registro-partidas {
+        margin-top: 20px;
+    }
+
+    .registro-partidas ul {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 0.85em;
+    }
+
+    .registro-partidas li {
+        padding: 4px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .registro-hora {
+        opacity: 0.6;
+        margin-right: 6px;
+    }
+
+    .registro-vacio {
+        font-size: 0.85em;
+        opacity: 0.7;
     }
 }
