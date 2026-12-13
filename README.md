@@ -102,4 +102,4 @@ El fitxer `.env` **no es puja al repositori**. Cal crear-lo a partir de `.env.ex
 
 ## 📡 Protocol de comunicació
 
-La documentació del protocol (esdeveniments de Socket.IO) es troba a la carpeta [`doc/`](doc/README.md).
+La documentació del protocol (esdeveniments de Socket.IO) es troba a la carpeta [`doc/`](doc/doc-tecnica.md).
