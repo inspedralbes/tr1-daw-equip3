@@ -262,7 +262,7 @@ Aquest document se centra en la configuració i l'execució d'Arcadia en un ento
 
 Per consultar informació més detallada sobre l'arquitectura del projecte, el funcionament dels diferents components, la comunicació entre el client i el servidor, els minijocs i el xat de veu, es pot consultar la documentació tècnica del projecte:
 
-📖 **[Documentació tècnica d'Arcadia](./documentacio-tecnica.md)**
+📖 **[Documentació tècnica d'Arcadia](./doc-tecnica.md)**
 
 
 
